@@ -1,0 +1,50 @@
+name: enterprise-copilot
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    container_name: enterprise_copilot_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-enterprise_copilot}
+      POSTGRES_USER: ${POSTGRES_USER:-enterprise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-enterprise_dev_password}
+      TZ: Asia/Shanghai
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-enterprise} -d ${POSTGRES_DB:-enterprise_copilot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - enterprise_copilot
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: enterprise_copilot_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - enterprise_copilot
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  enterprise_copilot:
+    driver: bridge
