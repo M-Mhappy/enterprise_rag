@@ -37,7 +37,6 @@ class Settings(BaseSettings):
     embedding_base_url: str = "https://api.siliconflow.cn/v1"
     embedding_model: str = "BAAI/bge-m3"
     embedding_dim: int = 1024
-    embedding_provider: str = "siliconflow"
     embedding_batch_size: int = 32
 
     milvus_lite_uri: str = "./milvus_data/enterprise_copilot.db"
@@ -66,11 +65,6 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_upper(cls, value: str) -> str:
         return value.upper()
-
-    @field_validator("embedding_provider")
-    @classmethod
-    def normalize_lower(cls, value: str) -> str:
-        return value.lower()
 
     @field_validator("chunk_overlap")
     @classmethod

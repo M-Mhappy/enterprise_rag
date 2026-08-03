@@ -1,12 +1,12 @@
-# Phase 4 RAG Chat
+# 阶段四：RAG 问答
 
-Phase 4 adds the employee chat flow:
+本阶段新增员工问答流程：
 
 - `POST /api/v1/chat`
 - `GET /api/v1/chat/history`
 - `GET /api/v1/chat/history/{conversation_id}`
 
-The LangGraph flow is:
+LangGraph 流程如下：
 
 ```text
 prepare -> retrieve -> check
@@ -14,23 +14,23 @@ prepare -> retrieve -> check
   -> no_knowledge -> log_metrics -> END
 ```
 
-Retrieval uses:
+检索配置：
 
 - `TOP_K=3`
 - `RETRIEVAL_SCORE_THRESHOLD=0.4`
-- Milvus Lite collection `enterprise_copilot_chunks`
-- local Milvus Lite path configured by `MILVUS_LITE_URI`
+- Milvus Lite 集合：`enterprise_copilot_chunks`
+- 本地 Milvus Lite 文件路径由 `MILVUS_LITE_URI` 配置
 
-Generation uses DeepSeek when `DEEPSEEK_API_KEY` is configured.
+生成阶段在配置 `DEEPSEEK_API_KEY` 后使用 DeepSeek。
 
-## Environment
+## 环境变量
 
-The backend reads environment files from both locations:
+后端会读取两个位置的环境变量文件：
 
-- project root `.env`
+- 项目根目录 `.env`
 - `backend/.env`
 
-For real retrieval and generation, create one of those files with:
+真实检索与生成需要配置：
 
 ```env
 DEEPSEEK_API_KEY=...
@@ -40,11 +40,11 @@ EMBEDDING_MODEL=BAAI/bge-m3
 MILVUS_LITE_URI=./milvus_data/enterprise_copilot.db
 ```
 
-When `SILICONFLOW_API_KEY` is empty in development, document upload and query embedding use deterministic `local-dev` hash embeddings. This is useful for structural smoke tests but not for retrieval quality.
+当前版本固定使用 SiliconFlow embedding。`SILICONFLOW_API_KEY` 为空时，文档上传和查询 embedding 都会失败，不再使用本地 embedding。
 
-Use `MILVUS_LITE_URI` instead of `MILVUS_URI`. `MILVUS_URI` can be interpreted by `pymilvus` during import as a remote server URI, which breaks local Lite paths such as `./milvus_data/enterprise_copilot.db`.
+请使用 `MILVUS_LITE_URI`，不要使用 `MILVUS_URI`。`MILVUS_URI` 可能被 `pymilvus` 在导入阶段解释为远程服务器 URI，从而导致 `./milvus_data/enterprise_copilot.db` 这类本地 Lite 路径报错。
 
-## Smoke Test
+## 冒烟测试
 
 ```powershell
 $base = 'http://127.0.0.1:8000'
@@ -65,17 +65,17 @@ Invoke-RestMethod `
   -Body (@{ question = '年假几天？' } | ConvertTo-Json)
 ```
 
-If the active documents were uploaded with `local-dev` embeddings, upload them again after setting `SILICONFLOW_API_KEY` so stored vectors and query vectors come from the same model.
+如果当前 active 文档来自历史非 SiliconFlow embedding，需要删除旧文档并重新上传，确保文档向量和查询向量都来自 SiliconFlow。
 
-## Verified Real-Model Run
+## 真实模型验证记录
 
-With `DEEPSEEK_API_KEY` and `SILICONFLOW_API_KEY` configured in ignored `backend/.env`:
+在 ignored 的 `backend/.env` 中配置 `DEEPSEEK_API_KEY` 和 `SILICONFLOW_API_KEY` 后：
 
-- uploaded `data/hr/员工手册.md`
-- `embedding_provider`: `siliconflow`
-- uploaded chunks: `23`
-- employee question: `年假几天？`
-- retrieval: `hit_count=3`, `top1_score=0.6722`, `avg_score=0.6093`, `score_threshold=0.4`, `is_zero_hit=false`
-- token log: `provider=deepseek`, `model_name=deepseek-v4-flash`, `input_tokens=632`, `output_tokens=256`, `call_type=chat_completion`
+- 已上传 `data/hr/员工手册.md`
+- `embedding_provider`：`siliconflow`
+- 上传分块数：`23`
+- 员工问题：`年假几天？`
+- 检索结果：`hit_count=3`，`top1_score=0.6722`，`avg_score=0.6093`，`score_threshold=0.4`，`is_zero_hit=false`
+- Token 日志：`provider=deepseek`，`model_name=deepseek-v4-flash`，`input_tokens=632`，`output_tokens=256`，`call_type=chat_completion`
 
-The chat and upload APIs map upstream embedding or LLM request failures to `502 Bad Gateway`.
+聊天和上传接口会将上游 embedding 或 LLM 请求失败映射为 `502 Bad Gateway`。

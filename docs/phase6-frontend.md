@@ -1,30 +1,30 @@
-# Phase 6 Frontend
+# 阶段六：前端
 
-Phase 6 adds a Vite React frontend connected to the real FastAPI backend.
+本阶段新增 Vite React 前端，并对接真实 FastAPI 后端。
 
-## Local URLs
+## 本地地址
 
-- frontend: `http://127.0.0.1:5173`
-- backend: `http://127.0.0.1:8000`
-- Swagger: `http://127.0.0.1:8000/docs`
+- 前端：`http://127.0.0.1:5173`
+- 后端：`http://127.0.0.1:8000`
+- Swagger：`http://127.0.0.1:8000/docs`
 
-## Implemented Screens
+## 已实现页面
 
-- login
-- employee chat
-  - new conversation
-  - conversation history
-  - answer citations
-  - retrieval metrics
-- admin dashboard
-  - overview metrics
-  - document upload/delete
-  - retrieval logs and retrieved chunks
-  - token usage logs
-  - all employee conversations
-  - System Prompt view/update
+- 登录
+- 员工问答
+  - 新建对话
+  - 对话历史
+  - 答案引用来源
+  - 检索指标展示
+- 管理员看板
+  - 总览指标
+  - 文档上传/删除
+  - 召回日志和召回 chunk
+  - Token 调用明细
+  - 所有员工对话
+  - System Prompt 查看/更新
 
-## Commands
+## 命令
 
 ```powershell
 cd frontend
@@ -33,14 +33,16 @@ npm run dev
 npm run build
 ```
 
-## Verification
+## 验证记录
 
-- `npm run build`: passed
-- `GET /health`: passed
-- frontend dev server: `200`
-- employee chat first question: passed
-- employee chat second question in same conversation: passed
+- `npm run build`：通过
+- `GET /health`：通过
+- 前端开发服务：`200`
+- 员工首次提问：通过
+- 员工在同一对话中连续第二问：通过
 
-## Fix Notes
+## 修复记录
 
-Milvus Lite must reuse a process-level `MilvusClient`. Creating a new client for each retrieval can trigger gRPC `Too many pings`, causing the second or later chat request to fail. The backend now keeps a singleton Milvus client and closes it during FastAPI shutdown.
+Milvus Lite 必须复用进程级 `MilvusClient`。如果每次检索都创建新客户端，可能触发 gRPC `Too many pings`，导致第二次或后续聊天请求失败。
+
+当前后端已改为保持单例 Milvus 客户端，并在 FastAPI 关闭时释放连接。

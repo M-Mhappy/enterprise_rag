@@ -1,31 +1,31 @@
-# Phase 2 Backend
+# 阶段二：后端基础
 
-Phase 2 adds the FastAPI backend skeleton:
+本阶段新增 FastAPI 后端骨架：
 
-- Application entrypoint: `backend/app/main.py`
-- API router: `backend/app/api/v1/router.py`
-- Login endpoint: `POST /api/v1/auth/login`
-- Current user endpoint: `GET /api/v1/auth/me`
-- Async SQLAlchemy session setup
-- User ORM model
-- JWT creation and verification helpers
+- 应用入口：`backend/app/main.py`
+- API 路由：`backend/app/api/v1/router.py`
+- 登录接口：`POST /api/v1/auth/login`
+- 当前用户接口：`GET /api/v1/auth/me`
+- 异步 SQLAlchemy 会话配置
+- 用户 ORM 模型
+- JWT 创建与校验工具
 
-## Run The API
+## 启动 API
 
-Make sure Phase 1 infrastructure is running:
+先确认阶段一基础设施已经启动：
 
 ```powershell
 docker compose up -d
 ```
 
-Start the backend:
+启动后端：
 
 ```powershell
 cd backend
 & '.\.venv\Scripts\python.exe' -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Smoke Test
+## 冒烟测试
 
 ```powershell
 $base = 'http://127.0.0.1:8000'
@@ -42,4 +42,4 @@ Invoke-RestMethod `
   -Headers @{ Authorization = "Bearer $($login.access_token)" }
 ```
 
-Seeded accounts use password `123456`.
+预置账号密码均为 `123456`。
