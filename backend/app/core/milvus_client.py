@@ -8,6 +8,8 @@ from app.core.config import settings
 from app.services.chunker import DocumentChunk
 
 
+CHUNK_OUTPUT_FIELDS = ["id", "doc_id", "doc_name", "section_path", "chunk_index", "chunk_text", "metadata"]
+
 _client: MilvusClient | None = None
 _client_lock = Lock()
 
@@ -121,6 +123,8 @@ def insert_document_chunks(
                 "doc_name": doc_name,
                 "section_path": chunk.section_path,
                 "chunk_index": chunk.chunk_index,
+                "section_part_index": chunk.section_part_index,
+                "section_part_count": chunk.section_part_count,
             },
         }
         for chunk, embedding in zip(chunks, embeddings, strict=True)
@@ -144,23 +148,54 @@ def search_chunks(query_embedding: list[float], *, limit: int | None = None) -> 
         collection_name=settings.milvus_collection,
         data=[query_embedding],
         limit=limit or settings.top_k,
-        output_fields=["doc_id", "doc_name", "section_path", "chunk_index", "chunk_text", "metadata"],
+        output_fields=CHUNK_OUTPUT_FIELDS,
     )
     hits = results[0] if results else []
     normalized: list[dict[str, Any]] = []
     for rank, hit in enumerate(hits, start=1):
         entity = hit.get("entity", hit)
         score = hit.get("distance", hit.get("score", 0.0))
-        normalized.append(
-            {
-                "chunk_id": str(hit.get("id", "")),
-                "doc_id": entity.get("doc_id"),
-                "doc_name": entity.get("doc_name"),
-                "section_path": entity.get("section_path") or "",
-                "chunk_index": entity.get("chunk_index"),
-                "chunk_text": entity.get("chunk_text") or "",
-                "similarity_score": float(score),
-                "rank": rank,
-            }
-        )
+        normalized.append(normalize_chunk(entity, rank=rank, score=float(score), chunk_id=str(hit.get("id", ""))))
     return normalized
+
+
+def fetch_all_chunks(*, limit: int = 10000) -> list[dict[str, Any]]:
+    client = get_milvus_client()
+    if not client.has_collection(settings.milvus_collection):
+        return []
+    client.load_collection(settings.milvus_collection)
+    rows = client.query(
+        collection_name=settings.milvus_collection,
+        filter="doc_id >= 0",
+        output_fields=CHUNK_OUTPUT_FIELDS,
+        limit=limit,
+    )
+    chunks = [
+        normalize_chunk(row.get("entity", row), rank=0, score=0.0, chunk_id=str(row.get("id", "")))
+        for row in rows
+    ]
+    return sorted(chunks, key=lambda chunk: (int(chunk.get("doc_id") or 0), int(chunk.get("chunk_index") or 0)))
+
+
+def normalize_chunk(
+    entity: dict[str, Any],
+    *,
+    rank: int,
+    score: float,
+    chunk_id: str,
+    retrieval_source: str = "vector",
+) -> dict[str, Any]:
+    metadata = entity.get("metadata") or {}
+    return {
+        "chunk_id": chunk_id or str(entity.get("id", "")),
+        "doc_id": entity.get("doc_id"),
+        "doc_name": entity.get("doc_name"),
+        "section_path": entity.get("section_path") or "",
+        "chunk_index": entity.get("chunk_index"),
+        "section_part_index": metadata.get("section_part_index"),
+        "section_part_count": metadata.get("section_part_count"),
+        "chunk_text": entity.get("chunk_text") or "",
+        "similarity_score": score,
+        "rank": rank,
+        "retrieval_source": retrieval_source,
+    }

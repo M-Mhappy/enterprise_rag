@@ -88,9 +88,17 @@
     "doc_name": "员工手册_v2.md",
     "section_path": "第四章 假期管理 > 4.1 年休假",
     "chunk_index": 12,
-    "chunk_text": "年假标准为每年10个工作日...",
-    "similarity_score": 0.876,
-    "rank": 1
+    "chunk_text": "章节标题：第四章 假期管理\n内容：\n### 4.1 年休假\n年假标准为每年10个工作日...",
+    "dense_rank": 2,
+    "dense_score": 0.6725,
+    "sparse_rank": 1,
+    "sparse_score": 5.3821,
+    "rerank_rank": 1,
+    "rerank_score": 0.8341,
+    "similarity_score": 0.8341,
+    "rank": 1,
+    "retrieval_source": "hybrid",
+    "injected": true
   }
 ]
 ```
@@ -101,9 +109,12 @@
 |:------------ |:------------ |:----- |:------------------------------ |:------------ |
 | `id`         | INT64        | -     | 主键                             | 自动生成         |
 | `doc_id`     | INT64        | -     | 标量索引                           | 关联documents表 |
+| `doc_name`   | VARCHAR      | 512   | 否                              | 文档名          |
+| `section_path` | VARCHAR    | 1024  | 否                              | 章节标题路径      |
+| `chunk_index` | INT64       | -     | 否                              | 全文chunk序号    |
 | `chunk_text` | VARCHAR      | 65535 | 否                              | 原始文本         |
 | `embedding`  | FLOAT_VECTOR | 1024  | HNSW（M=16, efConstruction=200） | BGE-M3向量     |
-| `metadata`   | JSON         | -     | 否                              | 文档名/章节路径/chunk序号 |
+| `metadata`   | JSON         | -     | 否                              | 文档名/章节路径/chunk序号/小节拆分序号 |
 
 **相似度度量**：`COSINE`（余弦相似度）
 
@@ -118,8 +129,8 @@
 2. 上传.docx或.md文件（≤10MB）
 3. 后端接收文件：
    a. 保存到 ./uploads/{year}/{month}/{uuid}.{ext}
-   b. 解析文档提取纯文本（Word建议先预处理为结构化Markdown；系统保留标题层级）
-   c. 分块处理：chunk_size=512字符，overlap=50字符（优先按段落边界断开，并记录section_path与chunk_index）
+   b. 解析文档提取纯文本（Markdown文件名等同文档标题；正文中以##表示章节标题，###表示章节内子标题）
+   c. 分块处理：一个基础chunk=##章节标题+章节内容；章节正文超过CHUNK_SIZE时，优先按###子标题切分，否则按句末标点切分
    d. 对每个chunk调用BGE-M3 API生成1024维向量
    e. 批量插入Milvus（一次性提交所有chunks）
 4. 记录Document元数据到PostgreSQL
@@ -134,12 +145,14 @@
 2. 后端接收请求：
    a. 从Redis读取System Prompt（若无则从PG加载并缓存，TTL=60s）
    b. 将用户提问通过BGE-M3转为向量
-   c. Milvus检索Top-3相似chunk（COSINE相似度）
+   c. Milvus执行BGE-M3 dense Top4检索，本地BM25执行Top4稀疏检索，合并去重后进入候选池
    d. 检查检索结果：
-      - 若无结果，或top1_score < 0.4 → 直接返回"知识库暂无相关内容"
+      - 使用BAAI/bge-reranker-v2-m3对候选池重排序并取Top4
+      - rerank Top4中分数>0.55的chunk注入Prompt
+      - 若无注入chunk → 直接返回"知识库无相关内容，请咨询有关人员。"
       - 若有高置信结果 → 组装Prompt（System + 知识片段 + 最近3轮对话历史）
    e. 调用DeepSeek V4 Flash生成回答
-   f. 解析回答中的引用标记（若LLM未自动引用，后端附加来源）
+   f. 员工端只返回回答内容，召回来源与排名仅在管理员端可见
 3. 同步写入PostgreSQL（事务）：
    a. 创建/更新Conversation
    b. 插入User Message
@@ -152,9 +165,9 @@
 ### 4.3 召回日志采集（关键监控点）
 
 - **采集时机**：每次问答流程中的步骤2.c执行后，立即记录检索详情
-- **采集内容**：Query文本、Top-3完整chunks（含相似度分数）、检索耗时、向量化耗时
+- **采集内容**：Query文本、rerank Top4 chunks、dense/BM25原始排名、rerank分数、是否注入LLM、检索耗时、向量化耗时
 - **写入方式**：同步写入PostgreSQL（确保不丢失），不影响主流程性能（使用数据库连接池）
-- **零召回规则**：无检索结果或`top1_score < 0.4`时视为知识不足；该阈值V1固定，不提供管理员调节入口
+- **零召回规则**：rerank Top4中没有分数大于0.55的chunk时视为知识不足；该阈值V1固定，不提供管理员调节入口
 
 ---
 
@@ -207,8 +220,8 @@
 
 ```
 START → retrieve → check_knowledge
-  ├─ 如果有知识（hit_count > 0 且 top1_score >= 0.4）→ generate → log_metrics → END
-  └─ 如果无知识（hit_count == 0 或 top1_score < 0.4）→ 直接构造"无答案"响应 → log_metrics → END
+  ├─ 如果有知识（rerank Top4中存在分数 > 0.55 的chunk）→ generate → log_metrics → END
+  └─ 如果无知识（无chunk超过阈值）→ 直接构造"无答案"响应 → log_metrics → END
 
 说明：无循环，单次执行完成（有向无环图）
 ```
@@ -293,10 +306,11 @@ enterprise-copilot/
 
 | 参数                             | 值      | 说明                             |
 |:------------------------------ |:------ |:------------------------------ |
-| `CHUNK_SIZE`                   | 512    | 文档分块字符数                        |
-| `CHUNK_OVERLAP`                | 50     | 分块重叠字符数                        |
-| `TOP_K`                        | 3      | 向量检索召回数                        |
-| `RETRIEVAL_SCORE_THRESHOLD`    | 0.4    | 零召回判定阈值（V1固定，不提供管理员调节）         |
+| `CHUNK_SIZE`                   | 512    | 单个结构化chunk正文目标字符数；超长内容按句末标点拆分 |
+| `TOP_K`                        | 4      | rerank后保留的候选数                   |
+| `DENSE_TOP_K`                  | 4      | BGE-M3 dense召回数                    |
+| `SPARSE_TOP_K`                 | 4      | 本地BM25召回数                         |
+| `RERANK_SCORE_THRESHOLD`       | 0.55   | rerank后注入LLM的判定阈值（V1固定，不提供管理员调节） |
 | `MILVUS_INDEX_TYPE`            | HNSW   | 索引类型（M=16, efConstruction=200）；若Milvus Lite环境不支持则回退FLAT |
 | `MILVUS_METRIC_TYPE`           | COSINE | 相似度度量                          |
 | `MAX_HISTORY_ROUNDS`           | 3      | 多轮对话保留最近N轮                     |
@@ -314,13 +328,13 @@ enterprise-copilot/
 |:--- |:------------------- |:--------------------------------------------- |
 | 1   | **登录**              | 预置账号（admin/employee）可成功登录并获取JWT，不同角色看到不同菜单    |
 | 2   | **文档上传**            | 管理员上传一个5页的Word文档，系统成功分块（约10-15块）并存入Milvus     |
-| 3   | **知识问答**            | 员工提问文档内问题（如“年假几天？”），系统P50 3秒内、P95 8秒内返回正确回答并附引用来源（文档名+章节+chunk序号） |
+| 3   | **知识问答**            | 员工提问文档内问题（如“年假几天？”），系统P50 3秒内、P95 8秒内返回正确回答；员工端不展示召回来源 |
 | 4   | **员工历史**            | 员工在个人中心能看到自己过去的所有对话记录（最近20条）                  |
 | 5   | **管理员看板-对话**        | 管理员能看到所有员工的对话列表，点击可查看详情                       |
 | 6   | **管理员看板-召回日志**      | 管理员能看到每一条问答的检索详情（召回了哪些chunk、相似度分数、耗时）         |
 | 7   | **管理员看板-统计**        | 管理员能看到总Token消耗、人均消耗、文档引用排行                    |
 | 8   | **System Prompt编辑** | 管理员修改Prompt后，新对话立即生效（1分钟内）                    |
-| 9   | **零召回处理**           | 当无检索结果或top1_score < 0.4时，系统明确返回“知识库暂无相关内容”，不会编造答案 |
+| 9   | **零召回处理**           | 当rerank Top4均低于0.55时，系统明确返回“知识库无相关内容，请咨询有关人员。”，不会编造答案 |
 
 ---
 
@@ -360,7 +374,7 @@ enterprise-copilot/
 核心规则:
 1. 只基于下方「知识库片段」回答，严禁编造不存在的信息。
 2. 如果知识库片段不足以回答，请明确回复："根据现有知识库，我无法回答这个问题，请联系HR或管理员。"
-3. 每条回答必须引用来源，格式为：[来源: 文档名, 章节路径, chunk #序号]。
+3. 不要在回答中展示文档来源、召回排名或chunk编号。
 4. 语气: 专业、亲和、简洁。
 5. 如果员工问及个人隐私数据（如工资、绩效），请引导其联系HR。
 

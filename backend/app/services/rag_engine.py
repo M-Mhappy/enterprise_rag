@@ -15,7 +15,7 @@ from app.services.prompt_config import get_cached_system_prompt
 from app.services.retrieval import RetrievalResult, retrieve_relevant_chunks
 
 
-NO_KNOWLEDGE_ANSWER = "知识库暂无相关内容"
+NO_KNOWLEDGE_ANSWER = "知识库无相关内容，请咨询有关人员。"
 
 
 @dataclass(frozen=True)
@@ -69,10 +69,12 @@ async def run_chat(
         output_tokens=state.get("output_tokens", 0),
         retrieval={
             "hit_count": retrieval.hit_count,
+            "candidate_count": retrieval.candidate_count,
+            "context_chunk_count": retrieval.context_chunk_count,
             "top1_score": retrieval.top1_score,
             "avg_score": retrieval.avg_score,
             "is_zero_hit": retrieval.is_zero_hit,
-            "score_threshold": settings.retrieval_score_threshold,
+            "score_threshold": settings.rerank_score_threshold,
             "embedding_latency_ms": retrieval.embedding_latency_ms,
             "retrieval_latency_ms": retrieval.retrieval_latency_ms,
             "embedding_provider": retrieval.embedding_provider,
@@ -152,12 +154,12 @@ async def generate(state: RagState) -> RagState:
     messages = build_llm_messages(
         system_prompt=state["system_prompt"],
         question=state["question"],
-        chunks=retrieval.chunks,
+        chunks=retrieval.context_chunks,
         history=state["history"],
     )
     llm_result = await generate_answer(messages)
-    citations = citations_from_chunks(retrieval.chunks)
-    answer = ensure_citations(llm_result.answer, citations)
+    citations = citations_from_chunks(retrieval.context_chunks)
+    answer = strip_citation_markers(llm_result.answer)
     return {
         **state,
         "llm_result": llm_result,
@@ -208,7 +210,7 @@ async def log_metrics(state: RagState) -> RagState:
         hit_count=retrieval.hit_count,
         top1_score=retrieval.top1_score,
         avg_score=retrieval.avg_score,
-        score_threshold=settings.retrieval_score_threshold,
+        score_threshold=settings.rerank_score_threshold,
         is_zero_hit=retrieval.is_zero_hit,
         embedding_latency_ms=retrieval.embedding_latency_ms,
         retrieval_latency_ms=retrieval.retrieval_latency_ms,
@@ -275,10 +277,6 @@ def citations_from_chunks(chunks: list[dict]) -> list[dict[str, Any]]:
     return citations
 
 
-def ensure_citations(answer: str, citations: list[dict[str, Any]]) -> str:
-    if not citations or "[来源:" in answer:
-        return answer
-    suffix = "\n\n" + "\n".join(
-        f"[来源: {item['doc_name']}, {item['section_path']}, chunk #{item['chunk_index']}]" for item in citations
-    )
-    return answer.rstrip() + suffix
+def strip_citation_markers(answer: str) -> str:
+    lines = [line for line in answer.splitlines() if not line.strip().startswith("[来源:")]
+    return "\n".join(lines).strip()

@@ -75,7 +75,7 @@
 
 - `src/lib/api.js`：前端 API 基础封装。后端接口路径或错误格式变化时，优先检查这里。
 - `src/hooks/useAuth.js`：JWT 保存、登录态校验。
-- `src/pages/EmployeeChat.jsx`：员工问答、历史、引用、检索指标。
+- `src/pages/EmployeeChat.jsx`：员工问答和历史；员工端不展示召回指标或文档来源。
 - `src/pages/AdminDashboard.jsx`：管理员看板，包括文档、召回、Token、对话、Prompt。
 - `src/components/*`：聊天输入、文档上传、召回日志表格等可复用组件。
 
@@ -91,9 +91,11 @@
 
 ## 关键实现约束
 
-- `TOP_K=3`。
-- `RETRIEVAL_SCORE_THRESHOLD=0.4`，MVP 阶段固定，不提供管理员调整入口。
-- 引用使用 `doc_name + section_path + chunk_index`，不强制页码。
+- `TOP_K=4`、`DENSE_TOP_K=4`、`SPARSE_TOP_K=4`。
+- `RERANK_SCORE_THRESHOLD=0.55`，rerank 后 Top4 中高于该阈值的 chunk 才注入 LLM。
+- 文档切分固定按 Markdown `##` 章节优先；`###` 默认作为正文保留，仅当章节正文超过 `CHUNK_SIZE` 时作为二级切分线索；`###` 不进入 `section_path`。
+- 检索主线为 BGE-M3 dense + 本地 BM25 候选召回，再使用 `BAAI/bge-reranker-v2-m3` 重排序。
+- 文档来源、dense/BM25 原始排名、rerank 排名和注入状态只在管理员端可见；员工端只展示回答内容。
 - MVP 阶段管理员可以查看原始对话文本，暂不做脱敏和细粒度审计角色。
 - 当前版本固定使用 SiliconFlow embedding；缺少 `SILICONFLOW_API_KEY` 时上传和查询都会失败。
 - 使用 `MILVUS_LITE_URI`，不要使用 `MILVUS_URI`，避免和 `pymilvus` 的远程 URI 解析冲突。

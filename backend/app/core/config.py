@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-m3"
     embedding_dim: int = 1024
     embedding_batch_size: int = 32
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    rerank_score_threshold: float = Field(default=0.55, ge=0.0, le=1.0)
 
     milvus_lite_uri: str = "./milvus_data/enterprise_copilot.db"
     milvus_collection: str = "enterprise_copilot_chunks"
@@ -45,9 +47,9 @@ class Settings(BaseSettings):
     milvus_metric_type: str = "COSINE"
 
     chunk_size: int = 512
-    chunk_overlap: int = 50
-    top_k: int = 3
-    retrieval_score_threshold: float = Field(default=0.4, ge=0.0, le=1.0)
+    top_k: int = 4
+    dense_top_k: int = 4
+    sparse_top_k: int = 4
     max_history_rounds: int = 3
 
     redis_prompt_ttl: int = 60
@@ -65,14 +67,6 @@ class Settings(BaseSettings):
     @classmethod
     def normalize_upper(cls, value: str) -> str:
         return value.upper()
-
-    @field_validator("chunk_overlap")
-    @classmethod
-    def overlap_must_be_smaller_than_chunk(cls, value: int, info):
-        chunk_size = info.data.get("chunk_size", 512)
-        if value >= chunk_size:
-            raise ValueError("chunk_overlap must be smaller than chunk_size")
-        return value
 
 
 @lru_cache

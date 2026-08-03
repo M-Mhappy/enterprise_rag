@@ -130,22 +130,6 @@ export default function EmployeeChat({ token }) {
             <article key={message.id} className={`message ${message.role}`}>
               <div className="message-role">{message.role === "user" ? "我" : "企业助手"}</div>
               <div className="message-content">{message.content}</div>
-              {message.retrieval && (
-                <div className="metric-row compact">
-                  <span>命中 {message.retrieval.hit_count}</span>
-                  <span>Top1 {formatScore(message.retrieval.top1_score)}</span>
-                  <span>{message.retrieval.is_zero_hit ? "零召回" : "已召回"}</span>
-                </div>
-              )}
-              {message.citations?.length > 0 && (
-                <div className="citation-list">
-                  {message.citations.map((item, index) => (
-                    <span key={`${item.doc_id}-${item.chunk_index}-${index}`}>
-                      {item.doc_name} / {item.section_path} / chunk #{item.chunk_index}
-                    </span>
-                  ))}
-                </div>
-              )}
             </article>
           ))}
           {pending && <div className="typing">正在检索知识库并生成回答...</div>}
@@ -155,11 +139,4 @@ export default function EmployeeChat({ token }) {
       </section>
     </div>
   );
-}
-
-function formatScore(value) {
-  if (value === null || value === undefined) {
-    return "-";
-  }
-  return Number(value).toFixed(4);
 }

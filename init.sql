@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS retrieval_logs (
   hit_count INTEGER NOT NULL DEFAULT 0 CHECK (hit_count >= 0),
   top1_score NUMERIC(8, 6),
   avg_score NUMERIC(8, 6),
-  score_threshold NUMERIC(8, 6) NOT NULL DEFAULT 0.4,
+  score_threshold NUMERIC(8, 6) NOT NULL DEFAULT 0.55,
   is_zero_hit BOOLEAN NOT NULL DEFAULT FALSE,
   embedding_latency_ms INTEGER CHECK (embedding_latency_ms IS NULL OR embedding_latency_ms >= 0),
   retrieval_latency_ms INTEGER CHECK (retrieval_latency_ms IS NULL OR retrieval_latency_ms >= 0),

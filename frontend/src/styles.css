@@ -672,6 +672,28 @@ tbody tr:hover {
   gap: 10px;
 }
 
+.chunk-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.chunk-meta em {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.chunk-meta em.muted {
+  color: var(--muted);
+  background: #f1f3f5;
+}
+
 .chunk-card p {
   color: var(--muted);
   margin: 8px 0;

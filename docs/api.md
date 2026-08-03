@@ -151,6 +151,8 @@ Authorization: Bearer <access_token>
   },
   "retrieval": {
     "hit_count": 3,
+    "context_chunk_count": 5,
+    "section_expansion_count": 2,
     "top1_score": 0.6725,
     "avg_score": 0.6092,
     "is_zero_hit": false,
@@ -176,6 +178,9 @@ Authorization: Bearer <access_token>
 注意：
 
 - `TOP_K=3`。
+- `hit_count` 表示原始向量检索命中数，通常不超过 `TOP_K`。
+- `context_chunk_count` 表示实际送入 LLM 的上下文 chunk 数；命中超长小节分段时可能大于 `hit_count`。
+- `section_expansion_count` 表示通过同一 `doc_id + section_path` 补充召回的 chunk 数。
 - `score_threshold=0.4`。
 - `top1_score < 0.4` 时视为零召回。
 - 当前版本固定使用 SiliconFlow embedding。
@@ -280,6 +285,21 @@ multipart/form-data
   -> repositories.documents.create_document
 ```
 
+切分标准：
+
+- Markdown 使用 `#` 作为文档标题，`##` 作为大标题，`###` 作为小标题。
+- Word 使用 `标题 1` / `Heading 1` 作为文档标题，`标题 2` / `Heading 2` 作为大标题，`标题 3` / `Heading 3` 作为小标题。
+- chunk 文本写入向量库前会拼入标题路径：`标题路径：文档标题 > 大标题 > 小标题`。
+- 同一小标题下正文超过 `CHUNK_SIZE` 时，按句末标点继续拆分，并记录 `section_part_index` / `section_part_count`。
+- `CHUNK_OVERLAP` 不再使用。
+
+召回扩展规则：
+
+- 向量检索仍固定取 `TOP_K=3`。
+- 若命中 chunk 的 `section_part_count > 1`，后端会按同一 `doc_id + section_path` 查询该小节其他分段，并一起放入 LLM 上下文。
+- 零召回判断、`top1_score` 和 `avg_score` 只按原始向量命中计算，不按扩展片段计算。
+- 扩展片段在 `retrieved_chunks` 中标记 `retrieval_source=section_expansion`。
+
 ### `GET /api/v1/admin/documents`
 
 用途：查看所有文档。
@@ -359,6 +379,24 @@ multipart/form-data
   "total": 1,
   "page": 1,
   "page_size": 20
+}
+```
+
+`retrieved_chunks` 中单个 chunk 的核心字段：
+
+```json
+{
+  "chunk_id": "450359962737049600",
+  "doc_id": 5,
+  "doc_name": "员工手册.md",
+  "section_path": "员工手册 > 第四章 假期管理 > 4.1 年休假",
+  "chunk_index": 11,
+  "section_part_index": 0,
+  "section_part_count": 2,
+  "chunk_text": "标题路径：员工手册 > 第四章 假期管理 > 4.1 年休假\n内容：\n...",
+  "similarity_score": 0.6725,
+  "rank": 1,
+  "retrieval_source": "vector"
 }
 ```
 

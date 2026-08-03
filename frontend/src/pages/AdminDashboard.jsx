@@ -232,9 +232,18 @@ export default function AdminDashboard({ token }) {
                   <article key={`${chunk.doc_id}-${chunk.chunk_index}-${chunk.rank}`} className="chunk-card">
                     <div>
                       <strong>{chunk.doc_name}</strong>
-                      <span>score {formatScore(chunk.similarity_score)}</span>
+                      <span className="chunk-meta">
+                        {chunk.injected ? <em>已注入</em> : <em className="muted">未注入</em>}
+                        rerank #{chunk.rerank_rank || chunk.rank} {formatScore(chunk.rerank_score)}
+                      </span>
                     </div>
-                    <p>{chunk.section_path} / chunk #{chunk.chunk_index}</p>
+                    <p>
+                      {chunk.section_path} / chunk #{chunk.chunk_index}
+                      {" / "}
+                      dense {formatRank(chunk.dense_rank)} {formatScore(chunk.dense_score)}
+                      {" / "}
+                      BM25 {formatRank(chunk.sparse_rank)} {formatScore(chunk.sparse_score)}
+                    </p>
                     <pre>{chunk.chunk_text}</pre>
                   </article>
                 ))}
@@ -356,4 +365,11 @@ function formatScore(value) {
     return "-";
   }
   return Number(value).toFixed(4);
+}
+
+function formatRank(value) {
+  if (value === null || value === undefined) {
+    return "#-";
+  }
+  return `#${value}`;
 }

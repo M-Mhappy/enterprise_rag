@@ -21,7 +21,7 @@ class RetrievalLog(Base):
     hit_count: Mapped[int] = mapped_column(Integer, default=0)
     top1_score: Mapped[Decimal | None] = mapped_column(Numeric(8, 6))
     avg_score: Mapped[Decimal | None] = mapped_column(Numeric(8, 6))
-    score_threshold: Mapped[Decimal] = mapped_column(Numeric(8, 6), default=Decimal("0.4"))
+    score_threshold: Mapped[Decimal] = mapped_column(Numeric(8, 6), default=Decimal("0.55"))
     is_zero_hit: Mapped[bool] = mapped_column(Boolean, default=False)
     embedding_latency_ms: Mapped[int | None] = mapped_column(Integer)
     retrieval_latency_ms: Mapped[int | None] = mapped_column(Integer)

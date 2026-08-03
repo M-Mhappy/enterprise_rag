@@ -34,7 +34,7 @@ async def create_retrieval_log(
         hit_count=hit_count,
         top1_score=_decimal(top1_score),
         avg_score=_decimal(avg_score),
-        score_threshold=_decimal(score_threshold) or Decimal("0.4"),
+        score_threshold=_decimal(score_threshold) or Decimal("0.55"),
         is_zero_hit=is_zero_hit,
         embedding_latency_ms=embedding_latency_ms,
         retrieval_latency_ms=retrieval_latency_ms,
@@ -130,6 +130,8 @@ async def list_top_documents(
     counter: Counter[tuple[int, str]] = Counter()
     for chunks in result.scalars().all():
         for chunk in chunks or []:
+            if chunk.get("injected") is False:
+                continue
             doc_id = chunk.get("doc_id")
             doc_name = chunk.get("doc_name") or ""
             if doc_id is None:
