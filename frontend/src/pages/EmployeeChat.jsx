@@ -112,7 +112,7 @@ export default function EmployeeChat({ token }) {
         <div className="panel-heading">
           <div>
             <h2>{activeTitle}</h2>
-            <p>回答将附带文档名、章节路径和 chunk 序号</p>
+            <p>回答仅展示正文，来源可由管理员在召回日志中查看</p>
           </div>
         </div>
 

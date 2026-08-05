@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import re
 from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
@@ -16,6 +17,15 @@ from app.services.retrieval import RetrievalResult, retrieve_relevant_chunks
 
 
 NO_KNOWLEDGE_ANSWER = "知识库无相关内容，请咨询有关人员。"
+NO_SOURCE_IN_ANSWER_RULE = """
+
+最终回答展示规则：
+- 不要在最终回答中展示文档名、章节名、chunk 编号、召回排名或任何来源/引用信息。
+- 不要输出“来源：”“参考：”“出处：”“引用：”等来源说明。
+- 只输出面向员工的答案正文。
+"""
+SOURCE_LINE_RE = re.compile(r"^\s*(?:[-*]\s*)?(?:\[?来源|参考来源|文档来源|出处|引用|参考)[:：\]】].*$", re.IGNORECASE)
+INLINE_SOURCE_RE = re.compile(r"[（(【\[]\s*(?:来源|参考来源|文档来源|出处|引用|参考)[:：][^）)】\]]*[）)】\]]")
 
 
 @dataclass(frozen=True)
@@ -284,6 +294,7 @@ def build_llm_messages(
         system_prompt.replace("{retrieved_chunks}", chunk_text)
         .replace("{chat_history}", format_history(history))
         .replace("{user_query}", question)
+        + NO_SOURCE_IN_ANSWER_RULE
     )
     return [{"role": "system", "content": prompt}, {"role": "user", "content": question}]
 
@@ -318,5 +329,14 @@ def citations_from_chunks(chunks: list[dict]) -> list[dict[str, Any]]:
 
 
 def strip_citation_markers(answer: str) -> str:
-    lines = [line for line in answer.splitlines() if not line.strip().startswith("[来源:")]
-    return "\n".join(lines).strip()
+    cleaned_lines: list[str] = []
+    for line in answer.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[来源:") or stripped.startswith("[来源："):
+            continue
+        if SOURCE_LINE_RE.match(stripped):
+            continue
+        cleaned = INLINE_SOURCE_RE.sub("", line).rstrip()
+        if cleaned.strip():
+            cleaned_lines.append(cleaned)
+    return "\n".join(cleaned_lines).strip()
