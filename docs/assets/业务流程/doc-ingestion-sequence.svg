@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="950" viewBox="0 0 1900 950" role="img" aria-labelledby="title desc">
+  <title id="title">文档入库时序</title>
+  <desc id="desc">Enterprise Copilot 业务流程图：文档入库时序</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2663d9"/>
+    </marker>
+    <style><![CDATA[
+      .title { font: 700 34px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .label { font: 600 22px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .small { font: 500 18px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #334155; }
+      .tiny { font: 500 15px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #5b7cba; stroke-width: 2.5; rx: 12; ry: 12; }
+      .store { fill: #eef7f1; stroke: #3b9b67; stroke-width: 2.5; rx: 12; ry: 12; }
+      .decision { fill: #fff7ed; stroke: #ea8a2f; stroke-width: 2.5; }
+      .note { fill: #fffbeb; stroke: #d6a419; stroke-width: 2; rx: 10; ry: 10; }
+      .arrow { fill: none; stroke: #2663d9; stroke-width: 2.5; marker-end: url(#arrow); }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; }
+      .dash { fill: none; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 8 8; }
+      .alt { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 2; rx: 8; ry: 8; }
+    ]]></style>
+  </defs>
+  <rect x="0" y="0" width="1900" height="950" fill="#ffffff"/>
+  <text class="title" x="40" y="58">文档入库时序</text>
+<rect class="box" x="-12" y="100" width="164" height="58"/>
+<text class="small" x="70" y="136" text-anchor="middle">管理员</text>
+<path class="dash" d="M 70 158 L 70 900"/>
+<rect class="box" x="239.42857142857144" y="100" width="164" height="58"/>
+<text class="small" x="321.42857142857144" y="136" text-anchor="middle">前端管理员看板</text>
+<path class="dash" d="M 321.42857142857144 158 L 321.42857142857144 900"/>
+<rect class="box" x="490.8571428571429" y="100" width="164" height="58"/>
+<text class="small" x="572.8571428571429" y="136" text-anchor="middle">FastAPI</text>
+<path class="dash" d="M 572.8571428571429 158 L 572.8571428571429 900"/>
+<rect class="box" x="742.2857142857142" y="100" width="164" height="58"/>
+<text class="small" x="824.2857142857142" y="136" text-anchor="middle">本地文件</text>
+<path class="dash" d="M 824.2857142857142 158 L 824.2857142857142 900"/>
+<rect class="box" x="993.7142857142858" y="100" width="164" height="58"/>
+<text class="small" x="1075.7142857142858" y="136" text-anchor="middle">文档解析/分块</text>
+<path class="dash" d="M 1075.7142857142858 158 L 1075.7142857142858 900"/>
+<rect class="box" x="1245.142857142857" y="100" width="164" height="58"/>
+<text class="small" x="1327.142857142857" y="136" text-anchor="middle">PostgreSQL</text>
+<path class="dash" d="M 1327.142857142857 158 L 1327.142857142857 900"/>
+<rect class="box" x="1496.5714285714284" y="100" width="164" height="58"/>
+<text class="small" x="1578.5714285714284" y="136" text-anchor="middle">SiliconFlow Embedding</text>
+<path class="dash" d="M 1578.5714285714284 158 L 1578.5714285714284 900"/>
+<rect class="box" x="1748" y="100" width="164" height="58"/>
+<text class="small" x="1830" y="136" text-anchor="middle">Milvus Lite</text>
+<path class="dash" d="M 1830 158 L 1830 900"/>
+<path class="arrow" d="M 78 190 L 311.42857142857144 190"/>
+<text class="small" x="195.71428571428572" y="180" text-anchor="middle">选择并上传文档</text>
+<path class="arrow" d="M 329.42857142857144 248 L 562.8571428571429 248"/>
+<text class="small" x="447.14285714285717" y="238" text-anchor="middle">提交文档</text>
+<path class="arrow" d="M 580.8571428571429 306 L 814.2857142857142 306"/>
+<text class="small" x="698.5714285714286" y="296" text-anchor="middle">保存上传文件</text>
+<path class="arrow" d="M 580.8571428571429 364 L 1065.7142857142858 364"/>
+<text class="small" x="824.2857142857143" y="354" text-anchor="middle">解析文本并切分 chunk</text>
+<path class="arrow" d="M 580.8571428571429 422 L 1317.142857142857 422"/>
+<text class="small" x="950" y="412" text-anchor="middle">创建 documents 元数据</text>
+<path class="arrow" d="M 580.8571428571429 480 L 1568.5714285714284 480"/>
+<text class="small" x="1075.7142857142858" y="470" text-anchor="middle">批量生成 chunk embedding</text>
+<path class="arrow" d="M 1570.5714285714284 538 L 582.8571428571429 538"/>
+<text class="small" x="1075.7142857142858" y="528" text-anchor="middle">返回向量</text>
+<path class="arrow" d="M 580.8571428571429 596 L 1820 596"/>
+<text class="small" x="1201.4285714285716" y="586" text-anchor="middle">写入 chunk、metadata 和向量</text>
+<path class="arrow" d="M 580.8571428571429 654 L 1317.142857142857 654"/>
+<text class="small" x="950" y="644" text-anchor="middle">更新 chunk_count 并提交</text>
+<path class="arrow" d="M 564.8571428571429 712 L 331.42857142857144 712"/>
+<text class="small" x="447.14285714285717" y="702" text-anchor="middle">返回上传结果</text>
+<path class="arrow" d="M 313.42857142857144 770 L 80 770"/>
+<text class="small" x="195.71428571428572" y="760" text-anchor="middle">展示成功和 chunk 数</text>
+</svg>

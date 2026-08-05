@@ -34,7 +34,7 @@ async def create_retrieval_log(
         hit_count=hit_count,
         top1_score=_decimal(top1_score),
         avg_score=_decimal(avg_score),
-        score_threshold=_decimal(score_threshold) or Decimal("0.55"),
+        score_threshold=_decimal(score_threshold) or Decimal("0.5"),
         is_zero_hit=is_zero_hit,
         embedding_latency_ms=embedding_latency_ms,
         retrieval_latency_ms=retrieval_latency_ms,

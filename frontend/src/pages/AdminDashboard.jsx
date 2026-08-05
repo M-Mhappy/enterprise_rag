@@ -228,13 +228,16 @@ export default function AdminDashboard({ token }) {
             <h3>召回片段</h3>
             {selectedLog ? (
               <div className="chunk-stack">
+                {selectedLog.retrieved_chunks.length === 0 && (
+                  <div className="empty-state small"><History size={24} /><span>本次未查询知识库</span></div>
+                )}
                 {selectedLog.retrieved_chunks.map((chunk) => (
                   <article key={`${chunk.doc_id}-${chunk.chunk_index}-${chunk.rank}`} className="chunk-card">
                     <div>
                       <strong>{chunk.doc_name}</strong>
                       <span className="chunk-meta">
                         {chunk.injected ? <em>已注入</em> : <em className="muted">未注入</em>}
-                        rerank #{chunk.rerank_rank || chunk.rank} {formatScore(chunk.rerank_score)}
+                        综合 #{chunk.final_rank || chunk.rank} {formatScore(chunk.final_score)}
                       </span>
                     </div>
                     <p>
@@ -242,8 +245,16 @@ export default function AdminDashboard({ token }) {
                       {" / "}
                       dense {formatRank(chunk.dense_rank)} {formatScore(chunk.dense_score)}
                       {" / "}
-                      BM25 {formatRank(chunk.sparse_rank)} {formatScore(chunk.sparse_score)}
+                      结构 {formatRank(chunk.structure_rank)} {formatScore(chunk.structure_score)}
                     </p>
+                    {(chunk.dense_query_variant || chunk.structure_query_variant) && (
+                      <p>
+                        {chunk.structure_query_variant ? `结构查询：${chunk.structure_query_variant}` : ""}
+                        {chunk.structure_query_variant && chunk.dense_query_variant ? " / " : ""}
+                        {chunk.dense_query_variant ? `正文查询：${chunk.dense_query_variant}` : ""}
+                      </p>
+                    )}
+                    {chunk.structure_text && <pre>{chunk.structure_text}</pre>}
                     <pre>{chunk.chunk_text}</pre>
                   </article>
                 ))}

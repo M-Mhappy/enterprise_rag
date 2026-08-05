@@ -37,6 +37,7 @@ class RagState(TypedDict, total=False):
     history: list[dict[str, str]]
     system_prompt: str
     retrieval: RetrievalResult
+    direct_answer: str
     answer: str
     citations: list[dict[str, Any]]
     llm_result: LLMResult
@@ -74,7 +75,10 @@ async def run_chat(
             "top1_score": retrieval.top1_score,
             "avg_score": retrieval.avg_score,
             "is_zero_hit": retrieval.is_zero_hit,
-            "score_threshold": settings.rerank_score_threshold,
+            "needs_retrieval": retrieval.needs_retrieval,
+            "query_variants": retrieval.query_variants,
+            "route_reason": retrieval.route_reason,
+            "score_threshold": settings.final_score_threshold,
             "embedding_latency_ms": retrieval.embedding_latency_ms,
             "retrieval_latency_ms": retrieval.retrieval_latency_ms,
             "embedding_provider": retrieval.embedding_provider,
@@ -86,6 +90,7 @@ def build_rag_graph():
     graph = StateGraph(RagState)
     graph.add_node("prepare", prepare)
     graph.add_node("retrieve", retrieve)
+    graph.add_node("respond_directly", respond_directly)
     graph.add_node("generate", generate)
     graph.add_node("no_knowledge", no_knowledge)
     graph.add_node("log_metrics", log_metrics)
@@ -95,10 +100,12 @@ def build_rag_graph():
         "retrieve",
         route_after_retrieval,
         {
+            "respond_directly": "respond_directly",
             "generate": "generate",
             "no_knowledge": "no_knowledge",
         },
     )
+    graph.add_edge("respond_directly", "log_metrics")
     graph.add_edge("generate", "log_metrics")
     graph.add_edge("no_knowledge", "log_metrics")
     graph.add_edge("log_metrics", END)
@@ -146,7 +153,19 @@ async def retrieve(state: RagState) -> RagState:
 
 
 def route_after_retrieval(state: RagState) -> str:
+    if not state["retrieval"].needs_retrieval:
+        return "respond_directly"
     return "no_knowledge" if state["retrieval"].is_zero_hit else "generate"
+
+
+async def respond_directly(state: RagState) -> RagState:
+    return {
+        **state,
+        "answer": state["retrieval"].direct_answer,
+        "citations": [],
+        "input_tokens": 0,
+        "output_tokens": 0,
+    }
 
 
 async def generate(state: RagState) -> RagState:
@@ -210,11 +229,28 @@ async def log_metrics(state: RagState) -> RagState:
         hit_count=retrieval.hit_count,
         top1_score=retrieval.top1_score,
         avg_score=retrieval.avg_score,
-        score_threshold=settings.rerank_score_threshold,
+        score_threshold=settings.final_score_threshold,
         is_zero_hit=retrieval.is_zero_hit,
         embedding_latency_ms=retrieval.embedding_latency_ms,
         retrieval_latency_ms=retrieval.retrieval_latency_ms,
     )
+    if retrieval.planner_input_tokens or retrieval.planner_output_tokens:
+        await create_token_usage_log(
+            session,
+            user_id=state["user_id"],
+            conversation_id=conversation_id,
+            message_id=assistant_message.id,
+            provider="deepseek",
+            model_name=retrieval.planner_model_name,
+            call_type="query_planning",
+            input_tokens=retrieval.planner_input_tokens,
+            output_tokens=retrieval.planner_output_tokens,
+            metadata={
+                "user_message_id": user_message.id,
+                "needs_retrieval": retrieval.needs_retrieval,
+                "query_variants": retrieval.query_variants,
+            },
+        )
     if state.get("input_tokens", 0) or state.get("output_tokens", 0):
         await create_token_usage_log(
             session,
@@ -241,7 +277,7 @@ def build_llm_messages(
     history: list[dict[str, str]],
 ) -> list[dict[str, str]]:
     chunk_text = "\n\n".join(
-        f"[{index}] 文档: {chunk['doc_name']}\n章节: {chunk['section_path']}\nchunk #{chunk['chunk_index']}\n内容: {chunk['chunk_text']}"
+        f"[{index}] 文档: {chunk['doc_name']}\n章节: {chunk['section_path']}\nchunk #{chunk['chunk_index']}\n内容: {chunk_content(chunk)}"
         for index, chunk in enumerate(chunks, start=1)
     )
     prompt = (
@@ -250,6 +286,10 @@ def build_llm_messages(
         .replace("{user_query}", question)
     )
     return [{"role": "system", "content": prompt}, {"role": "user", "content": question}]
+
+
+def chunk_content(chunk: dict) -> str:
+    return chunk.get("matched_passage_text") or chunk.get("chunk_text") or ""
 
 
 def format_history(history: list[dict[str, str]]) -> str:

@@ -10,12 +10,15 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.milvus_client import close_milvus_client
 from app.core.redis_client import close_redis
+from app.core.schema_migrations import run_startup_migrations
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     async with engine.connect() as connection:
         await connection.execute(text("SELECT 1"))
+        await run_startup_migrations(connection)
+        await connection.commit()
     yield
     close_milvus_client()
     await close_redis()

@@ -38,18 +38,21 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-m3"
     embedding_dim: int = 1024
     embedding_batch_size: int = 32
-    reranker_model: str = "BAAI/bge-reranker-v2-m3"
-    rerank_score_threshold: float = Field(default=0.55, ge=0.0, le=1.0)
+    final_score_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    structure_score_weight: float = Field(default=0.4, ge=0.0, le=1.0)
+    dense_score_weight: float = Field(default=0.6, ge=0.0, le=1.0)
 
     milvus_lite_uri: str = "./milvus_data/enterprise_copilot.db"
     milvus_collection: str = "enterprise_copilot_chunks"
+    milvus_structure_collection: str = "enterprise_copilot_structure_chunks"
     milvus_index_type: str = "HNSW"
     milvus_metric_type: str = "COSINE"
 
     chunk_size: int = 512
-    top_k: int = 4
-    dense_top_k: int = 4
-    sparse_top_k: int = 4
+    top_k: int = 3
+    dense_top_k: int = 5
+    structure_top_k: int = 5
+    structure_score_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     max_history_rounds: int = 3
 
     redis_prompt_ttl: int = 60

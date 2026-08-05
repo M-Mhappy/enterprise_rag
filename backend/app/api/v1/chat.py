@@ -7,7 +7,6 @@ from app.schemas.chat import ChatRequest, ChatResponse, ConversationRead, Messag
 from app.services.embedding import EmbeddingError
 from app.services.llm import LLMError
 from app.services.rag_engine import run_chat
-from app.services.reranker import RerankerError
 
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -28,7 +27,7 @@ async def chat(
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except (EmbeddingError, LLMError, RerankerError) as exc:
+    except (EmbeddingError, LLMError) as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     return ChatResponse(

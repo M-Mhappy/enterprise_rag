@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2300" height="1450" viewBox="0 0 2300 1450" role="img" aria-labelledby="title desc">
+  <title id="title">员工问答时序</title>
+  <desc id="desc">Enterprise Copilot 业务流程图：员工问答时序</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2663d9"/>
+    </marker>
+    <style><![CDATA[
+      .title { font: 700 34px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .label { font: 600 22px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .small { font: 500 18px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #334155; }
+      .tiny { font: 500 15px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #5b7cba; stroke-width: 2.5; rx: 12; ry: 12; }
+      .store { fill: #eef7f1; stroke: #3b9b67; stroke-width: 2.5; rx: 12; ry: 12; }
+      .decision { fill: #fff7ed; stroke: #ea8a2f; stroke-width: 2.5; }
+      .note { fill: #fffbeb; stroke: #d6a419; stroke-width: 2; rx: 10; ry: 10; }
+      .arrow { fill: none; stroke: #2663d9; stroke-width: 2.5; marker-end: url(#arrow); }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; }
+      .dash { fill: none; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 8 8; }
+      .alt { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 2; rx: 8; ry: 8; }
+    ]]></style>
+  </defs>
+  <rect x="0" y="0" width="2300" height="1450" fill="#ffffff"/>
+  <text class="title" x="40" y="58">员工问答时序</text>
+<rect class="box" x="-12" y="100" width="164" height="58"/>
+<text class="small" x="70" y="136" text-anchor="middle">员工</text>
+<path class="dash" d="M 70 158 L 70 1400"/>
+<rect class="box" x="228" y="100" width="164" height="58"/>
+<text class="small" x="310" y="136" text-anchor="middle">前端员工问答页</text>
+<path class="dash" d="M 310 158 L 310 1400"/>
+<rect class="box" x="468" y="100" width="164" height="58"/>
+<text class="small" x="550" y="136" text-anchor="middle">FastAPI</text>
+<path class="dash" d="M 550 158 L 550 1400"/>
+<rect class="box" x="708" y="100" width="164" height="58"/>
+<text class="small" x="790" y="136" text-anchor="middle">PostgreSQL</text>
+<path class="dash" d="M 790 158 L 790 1400"/>
+<rect class="box" x="948" y="100" width="164" height="58"/>
+<text class="small" x="1030" y="136" text-anchor="middle">Redis</text>
+<path class="dash" d="M 1030 158 L 1030 1400"/>
+<rect class="box" x="1188" y="100" width="164" height="58"/>
+<text class="small" x="1270" y="136" text-anchor="middle">SiliconFlow Embedding</text>
+<path class="dash" d="M 1270 158 L 1270 1400"/>
+<rect class="box" x="1428" y="100" width="164" height="58"/>
+<text class="small" x="1510" y="136" text-anchor="middle">Milvus Lite</text>
+<path class="dash" d="M 1510 158 L 1510 1400"/>
+<rect class="box" x="1668" y="100" width="164" height="58"/>
+<text class="small" x="1750" y="136" text-anchor="middle">本地 BM25</text>
+<path class="dash" d="M 1750 158 L 1750 1400"/>
+<rect class="box" x="1908" y="100" width="164" height="58"/>
+<text class="small" x="1990" y="136" text-anchor="middle">SiliconFlow Reranker</text>
+<path class="dash" d="M 1990 158 L 1990 1400"/>
+<rect class="box" x="2148" y="100" width="164" height="58"/>
+<text class="small" x="2230" y="136" text-anchor="middle">DeepSeek</text>
+<path class="dash" d="M 2230 158 L 2230 1400"/>
+<path class="arrow" d="M 78 190 L 300 190"/>
+<text class="small" x="190" y="180" text-anchor="middle">输入问题</text>
+<path class="arrow" d="M 318 248 L 540 248"/>
+<text class="small" x="430" y="238" text-anchor="middle">提交问题</text>
+<path class="arrow" d="M 558 306 L 780 306"/>
+<text class="small" x="670" y="296" text-anchor="middle">创建/读取 conversation，读取历史</text>
+<path class="arrow" d="M 558 364 L 1020 364"/>
+<text class="small" x="790" y="354" text-anchor="middle">读取 System Prompt 缓存</text>
+<rect class="alt" x="520" y="398" width="430" height="130"/>
+<text class="tiny" x="534" y="420">缓存未命中</text>
+<path class="arrow" d="M 558 422 L 780 422"/>
+<text class="small" x="670" y="412" text-anchor="middle">读取 system_prompt_config</text>
+<path class="arrow" d="M 558 480 L 1020 480"/>
+<text class="small" x="790" y="470" text-anchor="middle">写入 Prompt 缓存</text>
+<path class="arrow" d="M 558 538 L 1260 538"/>
+<text class="small" x="910" y="528" text-anchor="middle">问题向量化</text>
+<path class="arrow" d="M 1262 596 L 560 596"/>
+<text class="small" x="910" y="586" text-anchor="middle">返回 query embedding</text>
+<path class="arrow" d="M 558 654 L 1500 654"/>
+<text class="small" x="1030" y="644" text-anchor="middle">dense TopK 检索</text>
+<path class="arrow" d="M 1502 712 L 560 712"/>
+<text class="small" x="1030" y="702" text-anchor="middle">返回 dense chunks</text>
+<path class="arrow" d="M 558 770 L 1500 770"/>
+<text class="small" x="1030" y="760" text-anchor="middle">读取 chunk 文本</text>
+<path class="arrow" d="M 558 828 L 1740 828"/>
+<text class="small" x="1150" y="818" text-anchor="middle">sparse TopK 检索</text>
+<path class="arrow" d="M 1742 886 L 560 886"/>
+<text class="small" x="1150" y="876" text-anchor="middle">返回 sparse chunks</text>
+<path class="arrow" d="M 558 944 L 1980 944"/>
+<text class="small" x="1270" y="934" text-anchor="middle">候选重排序</text>
+<path class="arrow" d="M 1982 1002 L 560 1002"/>
+<text class="small" x="1270" y="992" text-anchor="middle">返回 rerank TopK</text>
+<rect class="alt" x="460" y="1036" width="1670" height="175"/>
+<text class="tiny" x="474" y="1058">有高置信 chunk / 无高置信 chunk</text>
+<path class="arrow" d="M 558 1060 L 2220 1060"/>
+<text class="small" x="1390" y="1050" text-anchor="middle">提交 Prompt 和知识片段</text>
+<path class="arrow" d="M 2222 1118 L 560 1118"/>
+<text class="small" x="1390" y="1108" text-anchor="middle">返回回答和 Token</text>
+<path class="line" d="M 470 1176 L 2120 1176"/>
+<text class="tiny" x="480" y="1168">否则：生成知识不足提示</text>
+<path class="arrow" d="M 558 1234 L 780 1234"/>
+<text class="small" x="670" y="1224" text-anchor="middle">写 messages、retrieval_logs、token_usage_logs</text>
+<path class="arrow" d="M 542 1292 L 320 1292"/>
+<text class="small" x="430" y="1282" text-anchor="middle">返回回答</text>
+<path class="arrow" d="M 302 1350 L 80 1350"/>
+<text class="small" x="190" y="1340" text-anchor="middle">展示回答正文</text>
+</svg>

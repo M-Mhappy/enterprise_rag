@@ -9,7 +9,7 @@
 - `GET /api/v1/admin/retrieval-logs`
   - 查询参数：`page`、`page_size`、`start_date`、`end_date`、`user_id`、`min_score`、`only_zero_hits`
   - 返回分页后的逐问题召回日志，包括召回 chunk、相似度、零召回标记、embedding 耗时和检索耗时
-  - `retrieved_chunks` 保存 rerank 后 Top 4，包含 dense/BM25 原始排名、rerank 排名、rerank 分数和是否注入 LLM
+  - `retrieved_chunks` 保存融合排序后 Top3，包含 structure collection 排名、chunk collection 排名、融合分、命中的 query variant 和是否注入 LLM
 - `GET /api/v1/admin/retrieval-stats`
   - 查询参数：`days`
   - 返回总查询数、零召回数量/比例、平均 Top1 分数、平均耗时和文档排行
@@ -51,7 +51,7 @@
   - `total_tokens=888`
   - `call_count=1`
 - `GET /admin/token-usage-logs?page=1&page_size=5`：`200`
-  - 最新日志：`provider=deepseek`，`model_name=deepseek-v4-flash`，`call_type=chat_completion`
+  - 最新日志：`provider=deepseek`，`model_name=deepseek-v4-flash`，`call_type=query_planning` 或 `call_type=chat_completion`
 - `GET /admin/conversations?limit=5`：`200`
 - `GET /admin/conversations/2`：`200`
 - `GET /admin/system-prompt`：`200`

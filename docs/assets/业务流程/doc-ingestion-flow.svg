@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="520" viewBox="0 0 1720 520" role="img" aria-labelledby="title desc">
+  <title id="title">文档入库数据流</title>
+  <desc id="desc">Enterprise Copilot 业务流程图：文档入库数据流</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2663d9"/>
+    </marker>
+    <style><![CDATA[
+      .title { font: 700 34px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .label { font: 600 22px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .small { font: 500 18px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #334155; }
+      .tiny { font: 500 15px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #5b7cba; stroke-width: 2.5; rx: 12; ry: 12; }
+      .store { fill: #eef7f1; stroke: #3b9b67; stroke-width: 2.5; rx: 12; ry: 12; }
+      .decision { fill: #fff7ed; stroke: #ea8a2f; stroke-width: 2.5; }
+      .note { fill: #fffbeb; stroke: #d6a419; stroke-width: 2; rx: 10; ry: 10; }
+      .arrow { fill: none; stroke: #2663d9; stroke-width: 2.5; marker-end: url(#arrow); }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; }
+      .dash { fill: none; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 8 8; }
+      .alt { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 2; rx: 8; ry: 8; }
+    ]]></style>
+  </defs>
+  <rect x="0" y="0" width="1720" height="520" fill="#ffffff"/>
+  <text class="title" x="40" y="58">文档入库数据流</text>
+<rect class="box" x="45" y="220" width="190" height="74"/>
+<text class="label" x="140" y="265" text-anchor="middle">管理员上传文档</text>
+<rect class="box" x="285" y="220" width="220" height="74"/>
+<text class="label" x="395" y="253" text-anchor="middle">本地 uploads</text>
+<text class="label" x="395" y="277" text-anchor="middle">保存文件</text>
+<rect class="box" x="555" y="220" width="220" height="74"/>
+<text class="label" x="665" y="253" text-anchor="middle">解析 Markdown</text>
+<text class="label" x="665" y="277" text-anchor="middle">/ Word</text>
+<rect class="box" x="825" y="220" width="240" height="74"/>
+<text class="label" x="945" y="253" text-anchor="middle">按章节和子标题</text>
+<text class="label" x="945" y="277" text-anchor="middle">切分 chunk</text>
+<rect class="box" x="1125" y="145" width="240" height="74"/>
+<text class="label" x="1245" y="178" text-anchor="middle">SiliconFlow</text>
+<text class="label" x="1245" y="202" text-anchor="middle">生成 embedding</text>
+<rect class="store" x="1125" y="300" width="260" height="74"/>
+<text class="label" x="1255" y="333" text-anchor="middle">PostgreSQL</text>
+<text class="label" x="1255" y="357" text-anchor="middle">documents 元数据</text>
+<rect class="store" x="1435" y="145" width="240" height="74"/>
+<text class="label" x="1555" y="178" text-anchor="middle">Milvus Lite</text>
+<text class="label" x="1555" y="202" text-anchor="middle">chunk + 向量</text>
+<rect class="box" x="1455" y="300" width="220" height="74"/>
+<text class="label" x="1565" y="345" text-anchor="middle">管理员文档列表</text>
+<rect class="box" x="1435" y="30" width="240" height="74"/>
+<text class="label" x="1555" y="75" text-anchor="middle">后续问答召回</text>
+<path class="arrow" d="M 235 257 L 285 257"/>
+<path class="arrow" d="M 505 257 L 555 257"/>
+<path class="arrow" d="M 775 257 L 825 257"/>
+<path class="arrow" d="M 1065 235 L 1125 182"/>
+<path class="arrow" d="M 1065 270 L 1125 337"/>
+<path class="arrow" d="M 1365 182 L 1435 182"/>
+<path class="arrow" d="M 1385 337 L 1455 337"/>
+<path class="arrow" d="M 1555 145 L 1555 104"/>
+</svg>

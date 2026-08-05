@@ -140,7 +140,7 @@ Authorization: Bearer <access_token>
     {
       "doc_id": 5,
       "doc_name": "员工手册.md",
-      "section_path": "员工手册 > 第四章 假期管理 > 4.1 年休假",
+      "section_path": "第四章 假期管理",
       "chunk_index": 11
     }
   ],
@@ -151,12 +151,15 @@ Authorization: Bearer <access_token>
   },
   "retrieval": {
     "hit_count": 3,
-    "context_chunk_count": 5,
-    "section_expansion_count": 2,
-    "top1_score": 0.6725,
-    "avg_score": 0.6092,
+    "candidate_count": 8,
+    "context_chunk_count": 2,
+    "top1_score": 0.7421,
+    "avg_score": 0.6183,
     "is_zero_hit": false,
-    "score_threshold": 0.4,
+    "needs_retrieval": true,
+    "query_variants": ["年假天数规定", "员工年休假标准"],
+    "route_reason": "问题涉及员工制度",
+    "score_threshold": 0.5,
     "embedding_latency_ms": 188,
     "retrieval_latency_ms": 341,
     "embedding_provider": "siliconflow"
@@ -170,21 +173,25 @@ Authorization: Bearer <access_token>
 /chat
   -> rag_engine.run_chat
   -> prepare：创建/读取对话，加载历史，读取 System Prompt
-  -> retrieve：SiliconFlow embedding + Milvus 搜索
-  -> generate/no_knowledge：调用 DeepSeek 或返回知识不足
+  -> retrieve：DeepSeek 查询规划 + structure collection dense 召回 + chunk collection dense 召回 + 融合排序
+  -> respond_directly/generate/no_knowledge：直接回复、调用 DeepSeek 生成或返回知识不足
   -> log_metrics：写 messages、retrieval_logs、token_usage_logs
 ```
 
 注意：
 
-- `TOP_K=3`。
-- `hit_count` 表示原始向量检索命中数，通常不超过 `TOP_K`。
-- `context_chunk_count` 表示实际送入 LLM 的上下文 chunk 数；命中超长小节分段时可能大于 `hit_count`。
-- `section_expansion_count` 表示通过同一 `doc_id + section_path` 补充召回的 chunk 数。
-- `score_threshold=0.4`。
-- `top1_score < 0.4` 时视为零召回。
-- 当前版本固定使用 SiliconFlow embedding。
-- 缺少 `SILICONFLOW_API_KEY` 时，接口会在 embedding 阶段失败。
+- 查询规划先基于 `文档名 + 一级章节目录` 判断是否需要知识库。
+- `needs_retrieval=false` 时，接口不调用 embedding，不查询 Milvus，直接使用查询规划结果回复。
+- `STRUCTURE_TOP_K=5`，2 条 query variants 分别检索 structure collection，并只保留分数大于 `STRUCTURE_SCORE_THRESHOLD=0.5` 的候选。
+- `DENSE_TOP_K=5`，2 条 query variants 分别检索 chunk collection，同一 chunk 取最高 dense 分。
+- `TOP_K=3`，结构化候选和 dense 候选合并去重后按融合分保留 Top3 写入召回日志。
+- `candidate_count` 表示结构化召回和 dense 召回合并去重后的候选数。
+- `context_chunk_count` 表示 Top3 中 `final_score > 0.5` 并实际注入 LLM 的 chunk 数。
+- `score_threshold=0.5`。
+- 需要知识库但 Top3 全部不大于融合分阈值时视为零召回。
+- 当前版本固定使用 SiliconFlow embedding；缺少 `SILICONFLOW_API_KEY` 时，需要知识库的查询会在 embedding 阶段失败。
+- 每次员工提问都会先调用 DeepSeek 做 `query_planning`；需要知识库且命中时会再次调用 DeepSeek 做 `chat_completion`。
+- 员工前端只展示回答内容，不展示召回排名和文档来源。
 
 ### `GET /api/v1/chat/history`
 
@@ -280,25 +287,21 @@ multipart/form-data
   -> storage.save_upload_file
   -> document_parser.parse_document
   -> chunker.chunk_blocks
-  -> embedding.embed_texts
-  -> milvus_client.insert_document_chunks
+  -> embedding.embed_texts：分别生成 chunk_text embedding 和 structure_text embedding
+  -> milvus_client.insert_document_chunks：写入正文 collection 和结构索引 collection
   -> repositories.documents.create_document
 ```
 
 切分标准：
 
-- Markdown 使用 `#` 作为文档标题，`##` 作为大标题，`###` 作为小标题。
-- Word 使用 `标题 1` / `Heading 1` 作为文档标题，`标题 2` / `Heading 2` 作为大标题，`标题 3` / `Heading 3` 作为小标题。
-- chunk 文本写入向量库前会拼入标题路径：`标题路径：文档标题 > 大标题 > 小标题`。
-- 同一小标题下正文超过 `CHUNK_SIZE` 时，按句末标点继续拆分，并记录 `section_part_index` / `section_part_count`。
-- `CHUNK_OVERLAP` 不再使用。
-
-召回扩展规则：
-
-- 向量检索仍固定取 `TOP_K=3`。
-- 若命中 chunk 的 `section_part_count > 1`，后端会按同一 `doc_id + section_path` 查询该小节其他分段，并一起放入 LLM 上下文。
-- 零召回判断、`top1_score` 和 `avg_score` 只按原始向量命中计算，不按扩展片段计算。
-- 扩展片段在 `retrieved_chunks` 中标记 `retrieval_source=section_expansion`。
+- Markdown 文件名等同文档标题，正文内不再保留 `# 文档标题`。
+- Markdown 使用 `##` 作为章节标题，写入 `section_path`。
+- Markdown 使用 `###` 作为章节内子标题，默认保留在 `chunk_text`，不写入 `section_path`。
+- 章节正文不超过 `CHUNK_SIZE` 时，一个 `##` 章节生成一个 chunk。
+- 章节正文超过 `CHUNK_SIZE` 且存在 `###` 时，优先按 `###` 子标题切成多个 chunk。
+- 章节正文超过 `CHUNK_SIZE` 且不存在 `###` 时，按句末标点拆分。
+- chunk 文本写入向量库前会拼入 `章节标题：...`。
+- `structure_text` 由 `文件名 + 章节标题 + chunk 内所有 ### 子标题` 组成，写入结构索引 collection。
 
 ### `GET /api/v1/admin/documents`
 
@@ -367,9 +370,9 @@ multipart/form-data
       "query_text": "年假几天？",
       "retrieved_chunks": [],
       "hit_count": 3,
-      "top1_score": 0.6725,
-      "avg_score": 0.6092,
-      "score_threshold": 0.4,
+      "top1_score": 0.7421,
+      "avg_score": 0.6183,
+      "score_threshold": 0.5,
       "is_zero_hit": false,
       "embedding_latency_ms": 188,
       "retrieval_latency_ms": 341,
@@ -389,14 +392,26 @@ multipart/form-data
   "chunk_id": "450359962737049600",
   "doc_id": 5,
   "doc_name": "员工手册.md",
-  "section_path": "员工手册 > 第四章 假期管理 > 4.1 年休假",
+  "section_path": "第四章 假期管理",
   "chunk_index": 11,
   "section_part_index": 0,
-  "section_part_count": 2,
-  "chunk_text": "标题路径：员工手册 > 第四章 假期管理 > 4.1 年休假\n内容：\n...",
-  "similarity_score": 0.6725,
+  "section_part_count": 1,
+  "chunk_text": "章节标题：第四章 假期管理\n内容：\n### 4.1 年休假\n...",
+  "dense_rank": 2,
+  "dense_score": 0.6725,
+  "dense_query_variant": "员工年休假标准",
+  "dense_variant_index": 2,
+  "structure_rank": 1,
+  "structure_score": 0.7312,
+  "structure_query_variant": "年假天数规定",
+  "structure_variant_index": 1,
+  "structure_text": "员工手册.md\n第四章 假期管理\n4.1 年休假",
+  "final_rank": 1,
+  "final_score": 0.8035,
+  "similarity_score": 0.8035,
   "rank": 1,
-  "retrieval_source": "vector"
+  "retrieval_source": "hybrid",
+  "injected": true
 }
 ```
 
@@ -498,7 +513,7 @@ multipart/form-data
       "message_id": 2,
       "provider": "deepseek",
       "model_name": "deepseek-v4-flash",
-      "call_type": "chat_completion",
+      "call_type": "query_planning",
       "input_tokens": 632,
       "output_tokens": 208,
       "total_tokens": 840,
@@ -512,6 +527,11 @@ multipart/form-data
   "page_size": 20
 }
 ```
+
+`call_type` 当前包括：
+
+- `query_planning`：员工提问后的路由判断和 query variants 生成。
+- `chat_completion`：需要知识库且成功召回后，基于注入 chunk 生成最终回答。
 
 ## 6. 管理员对话接口
 

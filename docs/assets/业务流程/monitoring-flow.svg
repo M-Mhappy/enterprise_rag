@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720" role="img" aria-labelledby="title desc">
+  <title id="title">监控数据流</title>
+  <desc id="desc">Enterprise Copilot 业务流程图：监控数据流</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2663d9"/>
+    </marker>
+    <style><![CDATA[
+      .title { font: 700 34px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .label { font: 600 22px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #172033; }
+      .small { font: 500 18px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #334155; }
+      .tiny { font: 500 15px 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #5b7cba; stroke-width: 2.5; rx: 12; ry: 12; }
+      .store { fill: #eef7f1; stroke: #3b9b67; stroke-width: 2.5; rx: 12; ry: 12; }
+      .decision { fill: #fff7ed; stroke: #ea8a2f; stroke-width: 2.5; }
+      .note { fill: #fffbeb; stroke: #d6a419; stroke-width: 2; rx: 10; ry: 10; }
+      .arrow { fill: none; stroke: #2663d9; stroke-width: 2.5; marker-end: url(#arrow); }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; }
+      .dash { fill: none; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 8 8; }
+      .alt { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 2; rx: 8; ry: 8; }
+    ]]></style>
+  </defs>
+  <rect x="0" y="0" width="1500" height="720" fill="#ffffff"/>
+  <text class="title" x="40" y="58">监控数据流</text>
+<rect class="box" x="55" y="315" width="170" height="72"/>
+<text class="label" x="140" y="359" text-anchor="middle">每次问答</text>
+<rect class="store" x="330" y="170" width="220" height="72"/>
+<text class="label" x="440" y="214" text-anchor="middle">retrieval_logs</text>
+<rect class="store" x="330" y="315" width="220" height="72"/>
+<text class="label" x="440" y="359" text-anchor="middle">messages</text>
+<rect class="store" x="330" y="460" width="220" height="72"/>
+<text class="label" x="440" y="504" text-anchor="middle">token_usage_logs</text>
+<rect class="store" x="660" y="460" width="220" height="72"/>
+<text class="label" x="770" y="504" text-anchor="middle">token_usage_daily</text>
+<rect class="box" x="930" y="80" width="210" height="72"/>
+<text class="label" x="1035" y="124" text-anchor="middle">召回日志列表</text>
+<rect class="box" x="930" y="170" width="210" height="72"/>
+<text class="label" x="1035" y="214" text-anchor="middle">召回统计</text>
+<rect class="box" x="930" y="260" width="210" height="72"/>
+<text class="label" x="1035" y="304" text-anchor="middle">文档命中排行</text>
+<rect class="box" x="930" y="350" width="210" height="72"/>
+<text class="label" x="1035" y="394" text-anchor="middle">管理员对话查看</text>
+<rect class="box" x="930" y="460" width="210" height="72"/>
+<text class="label" x="1035" y="504" text-anchor="middle">Token 调用明细</text>
+<rect class="box" x="1220" y="460" width="220" height="72"/>
+<text class="label" x="1330" y="504" text-anchor="middle">Token 聚合统计</text>
+<path class="arrow" d="M 225 351 L 330 206"/>
+<path class="arrow" d="M 225 351 L 330 351"/>
+<path class="arrow" d="M 225 351 L 330 496"/>
+<path class="arrow" d="M 550 496 L 660 496"/>
+<path class="arrow" d="M 550 206 L 930 116"/>
+<path class="arrow" d="M 550 206 L 930 206"/>
+<path class="arrow" d="M 550 206 L 930 296"/>
+<path class="arrow" d="M 550 351 L 930 386"/>
+<path class="arrow" d="M 550 496 L 930 496"/>
+<path class="arrow" d="M 880 496 L 1220 496"/>
+</svg>

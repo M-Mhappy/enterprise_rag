@@ -91,11 +91,16 @@
 
 ## 关键实现约束
 
-- `TOP_K=4`、`DENSE_TOP_K=4`、`SPARSE_TOP_K=4`。
-- `RERANK_SCORE_THRESHOLD=0.55`，rerank 后 Top4 中高于该阈值的 chunk 才注入 LLM。
+- `TOP_K=3`、`DENSE_TOP_K=5`、`STRUCTURE_TOP_K=5`。
+- `FINAL_SCORE_THRESHOLD=0.5`，融合排序 Top3 中 `final_score > 0.5` 的 chunk 才注入 LLM。
 - 文档切分固定按 Markdown `##` 章节优先；`###` 默认作为正文保留，仅当章节正文超过 `CHUNK_SIZE` 时作为二级切分线索；`###` 不进入 `section_path`。
-- 检索主线为 BGE-M3 dense + 本地 BM25 候选召回，再使用 `BAAI/bge-reranker-v2-m3` 重排序。
-- 文档来源、dense/BM25 原始排名、rerank 排名和注入状态只在管理员端可见；员工端只展示回答内容。
+- 查询先由 DeepSeek 基于 `文档名 + 一级章节目录` 判断是否需要知识库；不需要时直接回复。
+- 需要知识库时，DeepSeek 只生成 2 条 query variants，不再提取关键词。
+- 文档上传时同时写入两个 Milvus collection：正文 chunk collection 和结构索引 collection。
+- 结构索引 collection 的向量文本为 `structure_text = 文件名 + 章节标题 + chunk 内所有 ### 子标题`。
+- 查询时，query variants 分别检索 structure collection Top5（分数需大于 `STRUCTURE_SCORE_THRESHOLD=0.5`）和 chunk collection Top5，同一 chunk 取最高分。
+- 候选池合并结构化 Top5 和 dense Top5 后按 `structure_score * 0.4 + dense_score * 0.6` 融合排序，取 Top3。
+- 文档来源、结构化排名、dense 排名、融合排名和注入状态只在管理员端可见；员工端只展示回答内容。
 - MVP 阶段管理员可以查看原始对话文本，暂不做脱敏和细粒度审计角色。
 - 当前版本固定使用 SiliconFlow embedding；缺少 `SILICONFLOW_API_KEY` 时上传和查询都会失败。
 - 使用 `MILVUS_LITE_URI`，不要使用 `MILVUS_URI`，避免和 `pymilvus` 的远程 URI 解析冲突。

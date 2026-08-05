@@ -4,12 +4,13 @@ from pathlib import Path
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.milvus_client import delete_document_chunks, insert_document_chunks
+from app.core.milvus_client import build_structure_text, delete_document_chunks, insert_document_chunks
 from app.models.document import Document
 from app.repositories.documents import create_document, get_document_by_id
 from app.services.chunker import chunk_blocks
 from app.services.document_parser import parse_document
 from app.services.embedding import embed_texts
+from app.services.knowledge_catalog import invalidate_knowledge_catalog_cache
 from app.services.storage import delete_file, save_upload_file
 
 
@@ -46,16 +47,22 @@ async def ingest_document(
         )
         await session.flush()
 
-        embeddings, provider = await embed_texts([chunk.text for chunk in chunks])
+        chunk_texts = [chunk.text for chunk in chunks]
+        structure_texts = [build_structure_text(original_filename, chunk) for chunk in chunks]
+        embeddings, provider = await embed_texts([*chunk_texts, *structure_texts])
+        chunk_embeddings = embeddings[: len(chunks)]
+        structure_embeddings = embeddings[len(chunks) :]
         insert_document_chunks(
             doc_id=document.id,
             doc_name=original_filename,
             chunks=chunks,
-            embeddings=embeddings,
+            embeddings=chunk_embeddings,
+            structure_embeddings=structure_embeddings,
         )
 
         document.chunk_count = len(chunks)
         await session.commit()
+        await invalidate_knowledge_catalog_cache()
         await session.refresh(document)
         return document, provider
     except Exception:
@@ -76,6 +83,7 @@ async def delete_document(session: AsyncSession, *, doc_id: int) -> Document | N
     delete_file(document.file_path)
     document.status = "deleted"
     await session.commit()
+    await invalidate_knowledge_catalog_cache()
     await session.refresh(document)
     return document
 
