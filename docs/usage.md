@@ -120,8 +120,10 @@ cd C:\Users\Arter\Desktop\rag\enterprise-rag\backend
 启动后端 API：
 
 ```powershell
-& .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\run.ps1
 ```
+
+`run.ps1` 会固定使用当前 `backend/.venv` 中的 Python，并以 `--reload` 模式启动后端，开发时修改代码会自动重启。
 
 健康检查：
 
@@ -157,6 +159,24 @@ cd C:\Users\Arter\Desktop\rag\enterprise-rag\backend
 ```
 
 注意：Milvus Lite 本地文件同一时间不要被多个 Python 进程同时检查或写入。后端运行时，不要再启动另一个脚本去直接连接同一个 Milvus Lite 文件。
+
+### 5.1 查看 Milvus Lite 中的原始 chunk
+
+如果要从后端直接查看向量数据库里存入的 `chunk_text` 或 `structure_text`，先停止正在运行的后端进程，再按需执行下面的只读检查命令。两个 collection 分开看，默认每次只显示 10 条。
+
+查看正文 chunk collection 的 `chunk_text`：
+
+```powershell
+& .\.venv\Scripts\python.exe -c "from app.core.milvus_client import fetch_all_chunks; import json; print(json.dumps(fetch_all_chunks(limit=10), ensure_ascii=False, indent=2))"
+```
+
+查看结构索引 collection 的 `structure_text`：
+
+```powershell
+& .\.venv\Scripts\python.exe -c "from app.core.config import settings; from app.core.milvus_client import get_milvus_client, close_milvus_client; import json; client = get_milvus_client(); rows = []; collection = settings.milvus_structure_collection; exists = client.has_collection(collection); client.load_collection(collection) if exists else None; rows = client.query(collection_name=collection, filter='doc_id >= 0', output_fields=['id', 'doc_id', 'doc_name', 'section_path', 'chunk_index', 'structure_text', 'chunk_text', 'metadata'], limit=10) if exists else []; close_milvus_client(); print(json.dumps(rows, ensure_ascii=False, indent=2))"
+```
+
+如果输出仍然太多，可以把 `limit=10` 改小；如果要查看更多，可以把 `limit=10` 改大。
 
 ## 6. 启动前端
 
@@ -206,7 +226,7 @@ docker compose ps
 
 ```powershell
 cd C:\Users\Arter\Desktop\rag\enterprise-rag\backend
-& .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\run.ps1
 ```
 
 终端 3：前端
@@ -265,7 +285,7 @@ data/it/IT使用规范.md
 
 - 统计：总查询、零召回率、平均 Top1、Token 总量、文档引用排行
 - 文档：上传/删除知识文档
-- 召回：查看每次问答的 rerank Top4、dense/BM25 原始排名、rerank 分数、是否注入 LLM 和耗时
+- 召回：查看每次问答的 structure collection 排名、chunk collection dense 排名、融合分、是否注入 LLM 和耗时
 - Token：查看每次模型调用明细
 - 对话：查看员工原始对话
 - Prompt：查看和修改 System Prompt
@@ -304,7 +324,7 @@ Invoke-RestMethod -Uri http://127.0.0.1:8000/health
 
 - 没有上传文档
 - 历史文档不是使用 SiliconFlow embedding 上传的，向量模型不一致
-- rerank Top4 分数均低于阈值 `RERANK_SCORE_THRESHOLD=0.55`
+- 融合排序 Top3 的 `final_score` 均不大于阈值 `FINAL_SCORE_THRESHOLD=0.5`
 
 建议：
 
@@ -312,7 +332,11 @@ Invoke-RestMethod -Uri http://127.0.0.1:8000/health
 2. 删除历史旧文档，并用管理员重新上传测试文档。
 3. 再用员工账号提问。
 
-### 9.4 Docker 端口占用
+### 9.4 多轮对话没有接上上下文
+
+检查前端请求是否继续携带同一个 `conversation_id`。为空会创建新会话窗口；传入已有 `conversation_id` 才会读取该窗口的历史消息。
+
+### 9.5 Docker 端口占用
 
 如果 PostgreSQL 或 Redis 端口被占用，可以修改根目录 `.env`：
 
@@ -328,7 +352,7 @@ DATABASE_URL=postgresql+asyncpg://enterprise:enterprise_dev_password@localhost:5
 REDIS_URL=redis://localhost:6380/0
 ```
 
-### 9.5 前端端口占用
+### 9.6 前端端口占用
 
 默认前端端口是 `5173`。如果端口被占用，可临时指定其他端口：
 

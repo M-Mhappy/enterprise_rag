@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS conversations (
   id BIGSERIAL PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title TEXT NOT NULL DEFAULT '新对话',
+  history_summary TEXT NOT NULL DEFAULT '',
+  summary_message_id BIGINT,
+  summary_updated_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -91,7 +94,7 @@ CREATE TABLE IF NOT EXISTS token_usage_logs (
   message_id BIGINT REFERENCES messages(id) ON DELETE SET NULL,
   provider TEXT NOT NULL,
   model_name TEXT NOT NULL,
-  call_type TEXT NOT NULL CHECK (call_type IN ('embedding', 'query_planning', 'chat_completion')),
+  call_type TEXT NOT NULL CHECK (call_type IN ('embedding', 'query_planning', 'chat_completion', 'conversation_summary')),
   input_tokens INTEGER NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
   output_tokens INTEGER NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
   total_tokens INTEGER GENERATED ALWAYS AS (input_tokens + output_tokens) STORED,

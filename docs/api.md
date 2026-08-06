@@ -157,6 +157,7 @@ Authorization: Bearer <access_token>
     "avg_score": 0.6183,
     "is_zero_hit": false,
     "needs_retrieval": true,
+    "standalone_question": "员工年休假的天数标准是什么？",
     "query_variants": ["年假天数规定", "员工年休假标准"],
     "route_reason": "问题涉及员工制度",
     "score_threshold": 0.5,
@@ -172,8 +173,8 @@ Authorization: Bearer <access_token>
 ```text
 /chat
   -> rag_engine.run_chat
-  -> prepare：创建/读取对话，加载历史，读取 System Prompt
-  -> retrieve：DeepSeek 查询规划 + structure collection dense 召回 + chunk collection dense 召回 + 融合排序
+  -> prepare：创建/读取对话，加载会话历史，必要时压缩较早历史，读取 System Prompt
+  -> retrieve：DeepSeek 基于历史做查询规划和 standalone_question 改写 + structure collection dense 召回 + chunk collection dense 召回 + 融合排序
   -> respond_directly/generate/no_knowledge：直接回复、调用 DeepSeek 生成或返回知识不足
   -> log_metrics：写 messages、retrieval_logs、token_usage_logs
 ```
@@ -181,6 +182,7 @@ Authorization: Bearer <access_token>
 注意：
 
 - 查询规划先基于 `文档名 + 一级章节目录` 判断是否需要知识库。
+- 查询规划会接收同一 `conversation_id` 下的历史对话；需要知识库时返回 `standalone_question` 和 2 条 query variants。
 - `needs_retrieval=false` 时，接口不调用 embedding，不查询 Milvus，直接使用查询规划结果回复。
 - `STRUCTURE_TOP_K=5`，2 条 query variants 分别检索 structure collection，并只保留分数大于 `STRUCTURE_SCORE_THRESHOLD=0.5` 的候选。
 - `DENSE_TOP_K=5`，2 条 query variants 分别检索 chunk collection，同一 chunk 取最高 dense 分。
@@ -191,6 +193,7 @@ Authorization: Bearer <access_token>
 - 需要知识库但 Top3 全部不大于融合分阈值时视为零召回。
 - 当前版本固定使用 SiliconFlow embedding；缺少 `SILICONFLOW_API_KEY` 时，需要知识库的查询会在 embedding 阶段失败。
 - 每次员工提问都会先调用 DeepSeek 做 `query_planning`；需要知识库且命中时会再次调用 DeepSeek 做 `chat_completion`。
+- 同一对话窗口使用 `user_id + conversation_id` 唯一识别；历史上下文超过 `HISTORY_CONTEXT_LIMIT=6000` 时，会调用 DeepSeek 压缩较早历史并记录 `conversation_summary` Token 明细。
 - 员工前端只展示回答内容，不展示召回排名和文档来源。
 
 ### `GET /api/v1/chat/history`
@@ -531,6 +534,7 @@ multipart/form-data
 `call_type` 当前包括：
 
 - `query_planning`：员工提问后的路由判断和 query variants 生成。
+- `conversation_summary`：同一会话历史过长时，对较早历史进行摘要压缩。
 - `chat_completion`：需要知识库且成功召回后，基于注入 chunk 生成最终回答。
 
 ## 6. 管理员对话接口
@@ -650,6 +654,8 @@ documents.id
 - `users`：账号、角色、启用状态。
 - `documents`：上传文件元数据、分块数量、状态。
 - `conversations`：员工对话。
+- `conversations.history_summary`：同一对话窗口较早历史的压缩摘要。
+- `conversations.summary_message_id`：已压缩进摘要的最后一条消息 ID。
 - `messages`：用户/助手消息、引用、Token。
 - `retrieval_logs`：召回 chunk、相似度、耗时、零召回标记。
 - `system_prompt_config`：Prompt 文本和版本。

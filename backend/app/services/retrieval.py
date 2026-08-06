@@ -24,6 +24,7 @@ class RetrievalResult:
     embedding_provider: str
     needs_retrieval: bool
     direct_answer: str
+    standalone_question: str
     query_variants: list[str]
     route_reason: str
     planner_input_tokens: int
@@ -31,10 +32,10 @@ class RetrievalResult:
     planner_model_name: str
 
 
-async def retrieve_relevant_chunks(query: str) -> RetrievalResult:
+async def retrieve_relevant_chunks(query: str, history_text: str = "无") -> RetrievalResult:
     retrieval_start = perf_counter()
     catalog_text = await get_knowledge_catalog_text()
-    plan = await plan_query(query, catalog_text)
+    plan = await plan_query(query, catalog_text, history_text)
 
     if not plan.needs_retrieval:
         return empty_result(
@@ -76,6 +77,7 @@ async def retrieve_relevant_chunks(query: str) -> RetrievalResult:
         embedding_provider=provider,
         needs_retrieval=True,
         direct_answer="",
+        standalone_question=plan.standalone_question,
         query_variants=plan.query_variants,
         route_reason=plan.reason,
         planner_input_tokens=plan.llm_result.input_tokens,
@@ -104,6 +106,7 @@ def empty_result(
         embedding_provider="none",
         needs_retrieval=False,
         direct_answer=direct_answer,
+        standalone_question=plan.standalone_question,
         query_variants=plan.query_variants,
         route_reason=plan.reason,
         planner_input_tokens=plan.llm_result.input_tokens,

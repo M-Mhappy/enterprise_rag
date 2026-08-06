@@ -95,7 +95,9 @@
 - `FINAL_SCORE_THRESHOLD=0.5`，融合排序 Top3 中 `final_score > 0.5` 的 chunk 才注入 LLM。
 - 文档切分固定按 Markdown `##` 章节优先；`###` 默认作为正文保留，仅当章节正文超过 `CHUNK_SIZE` 时作为二级切分线索；`###` 不进入 `section_path`。
 - 查询先由 DeepSeek 基于 `文档名 + 一级章节目录` 判断是否需要知识库；不需要时直接回复。
-- 需要知识库时，DeepSeek 只生成 2 条 query variants，不再提取关键词。
+- 同一会话窗口由 `user_id + conversation_id` 唯一识别，历史消息相互隔离。
+- 查询规划会接收会话历史；需要知识库时，DeepSeek 先生成消解指代的 `standalone_question`，再生成 2 条 query variants，不再提取关键词。
+- 历史上下文超过 `HISTORY_CONTEXT_LIMIT=6000` 时，压缩较早历史到 `conversations.history_summary`，最近若干轮保留原文。
 - 文档上传时同时写入两个 Milvus collection：正文 chunk collection 和结构索引 collection。
 - 结构索引 collection 的向量文本为 `structure_text = 文件名 + 章节标题 + chunk 内所有 ### 子标题`。
 - 查询时，query variants 分别检索 structure collection Top5（分数需大于 `STRUCTURE_SCORE_THRESHOLD=0.5`）和 chunk collection Top5，同一 chunk 取最高分。

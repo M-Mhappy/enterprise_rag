@@ -49,6 +49,25 @@ async def touch_conversation(session: AsyncSession, *, conversation_id: int) -> 
     )
 
 
+async def update_conversation_summary(
+    session: AsyncSession,
+    *,
+    conversation_id: int,
+    history_summary: str,
+    summary_message_id: int,
+) -> None:
+    await session.execute(
+        update(Conversation)
+        .where(Conversation.id == conversation_id)
+        .values(
+            history_summary=history_summary,
+            summary_message_id=summary_message_id,
+            summary_updated_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
+        )
+    )
+
+
 async def list_conversations_for_admin(
     session: AsyncSession,
     *,

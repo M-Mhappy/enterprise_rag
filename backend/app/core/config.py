@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     structure_top_k: int = 5
     structure_score_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     max_history_rounds: int = 3
+    history_context_limit: int = 6000
 
     redis_prompt_ttl: int = 60
     rate_limit_per_minute: int = 20

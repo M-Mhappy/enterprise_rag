@@ -45,7 +45,7 @@
 <text class="small" x="1510" y="136" text-anchor="middle">Milvus Lite</text>
 <path class="dash" d="M 1510 158 L 1510 1400"/>
 <rect class="box" x="1668" y="100" width="164" height="58"/>
-<text class="small" x="1750" y="136" text-anchor="middle">本地 BM25</text>
+<text class="small" x="1750" y="136" text-anchor="middle">结构索引 dense</text>
 <path class="dash" d="M 1750 158 L 1750 1400"/>
 <rect class="box" x="1908" y="100" width="164" height="58"/>
 <text class="small" x="1990" y="136" text-anchor="middle">SiliconFlow Reranker</text>
@@ -82,9 +82,9 @@
 <path class="arrow" d="M 1742 886 L 560 886"/>
 <text class="small" x="1150" y="876" text-anchor="middle">返回 sparse chunks</text>
 <path class="arrow" d="M 558 944 L 1980 944"/>
-<text class="small" x="1270" y="934" text-anchor="middle">候选重排序</text>
+<text class="small" x="1270" y="934" text-anchor="middle">候选融合排序</text>
 <path class="arrow" d="M 1982 1002 L 560 1002"/>
-<text class="small" x="1270" y="992" text-anchor="middle">返回 rerank TopK</text>
+<text class="small" x="1270" y="992" text-anchor="middle">返回融合 TopK</text>
 <rect class="alt" x="460" y="1036" width="1670" height="175"/>
 <text class="tiny" x="474" y="1058">有高置信 chunk / 无高置信 chunk</text>
 <path class="arrow" d="M 558 1060 L 2220 1060"/>

@@ -38,13 +38,13 @@
 <text class="label" x="690" y="562" text-anchor="middle">Milvus dense</text>
 <text class="label" x="690" y="586" text-anchor="middle">检索</text>
 <rect class="box" x="575" y="670" width="230" height="72"/>
-<text class="label" x="690" y="702" text-anchor="middle">BM25 sparse</text>
+<text class="label" x="690" y="702" text-anchor="middle">结构索引 dense</text>
 <text class="label" x="690" y="726" text-anchor="middle">检索</text>
 <rect class="box" x="890" y="600" width="240" height="72"/>
 <text class="label" x="1010" y="644" text-anchor="middle">候选合并去重</text>
 <rect class="box" x="1190" y="600" width="220" height="72"/>
 <text class="label" x="1300" y="632" text-anchor="middle">Reranker</text>
-<text class="label" x="1300" y="656" text-anchor="middle">重排序</text>
+<text class="label" x="1300" y="656" text-anchor="middle">融合排序</text>
 <polygon class="decision" points="1565,570 1660,635 1565,700 1470,635"/>
 <text class="label" x="1565" y="631.5" text-anchor="middle">是否有</text>
 <text class="label" x="1565" y="654.5" text-anchor="middle">高置信 chunk</text>

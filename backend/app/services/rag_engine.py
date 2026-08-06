@@ -6,11 +6,16 @@ from langgraph.graph import END, StateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.models.conversation import Conversation
 from app.models.message import MessageRole
 from app.repositories.conversations import create_conversation, get_conversation_for_user, touch_conversation
-from app.repositories.messages import create_message, recent_messages_for_conversation
+from app.repositories.messages import create_message, list_messages_for_conversation
 from app.repositories.rag_logs import create_retrieval_log
 from app.repositories.token_usage import create_token_usage_log
+from app.services.conversation_memory import (
+    build_history_context,
+    format_history_for_planning,
+)
 from app.services.llm import LLMResult, generate_answer
 from app.services.prompt_config import get_cached_system_prompt
 from app.services.retrieval import RetrievalResult, retrieve_relevant_chunks
@@ -44,10 +49,11 @@ class RagState(TypedDict, total=False):
     question: str
     conversation_id: int | None
     conversation_id_out: int
+    conversation: Conversation
     history: list[dict[str, str]]
+    history_summary_result: LLMResult | None
     system_prompt: str
     retrieval: RetrievalResult
-    direct_answer: str
     answer: str
     citations: list[dict[str, Any]]
     llm_result: LLMResult
@@ -86,6 +92,7 @@ async def run_chat(
             "avg_score": retrieval.avg_score,
             "is_zero_hit": retrieval.is_zero_hit,
             "needs_retrieval": retrieval.needs_retrieval,
+            "standalone_question": retrieval.standalone_question,
             "query_variants": retrieval.query_variants,
             "route_reason": retrieval.route_reason,
             "score_threshold": settings.final_score_threshold,
@@ -142,23 +149,27 @@ async def prepare(state: RagState) -> RagState:
         if conversation is None:
             raise ValueError("Conversation not found")
 
-    history_messages = await recent_messages_for_conversation(
+    messages = await list_messages_for_conversation(session, conversation_id=conversation.id)
+    history_context = await build_history_context(
         session,
-        conversation_id=conversation.id,
-        limit=settings.max_history_rounds * 2,
+        conversation=conversation,
+        messages=messages,
+        current_question=state["question"],
     )
-    history = [{"role": message.role.value, "content": message.content} for message in history_messages]
     system_prompt = await get_cached_system_prompt(session)
     return {
         **state,
         "conversation_id_out": conversation.id,
-        "history": history,
+        "conversation": conversation,
+        "history": history_context.history,
+        "history_summary_result": history_context.summary_result,
         "system_prompt": system_prompt,
     }
 
 
 async def retrieve(state: RagState) -> RagState:
-    retrieval = await retrieve_relevant_chunks(state["question"])
+    history_text = format_history_for_planning(state["history"])
+    retrieval = await retrieve_relevant_chunks(state["question"], history_text=history_text)
     return {**state, "retrieval": retrieval}
 
 
@@ -258,7 +269,26 @@ async def log_metrics(state: RagState) -> RagState:
             metadata={
                 "user_message_id": user_message.id,
                 "needs_retrieval": retrieval.needs_retrieval,
+                "standalone_question": retrieval.standalone_question,
                 "query_variants": retrieval.query_variants,
+            },
+        )
+    summary_result = state.get("history_summary_result")
+    conversation = state.get("conversation")
+    if summary_result is not None and (summary_result.input_tokens or summary_result.output_tokens):
+        await create_token_usage_log(
+            session,
+            user_id=state["user_id"],
+            conversation_id=conversation_id,
+            message_id=assistant_message.id,
+            provider="deepseek",
+            model_name=summary_result.model_name,
+            call_type="conversation_summary",
+            input_tokens=summary_result.input_tokens,
+            output_tokens=summary_result.output_tokens,
+            metadata={
+                "user_message_id": user_message.id,
+                "summary_message_id": getattr(conversation, "summary_message_id", None),
             },
         )
     if state.get("input_tokens", 0) or state.get("output_tokens", 0):

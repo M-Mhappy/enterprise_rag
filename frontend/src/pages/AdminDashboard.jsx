@@ -24,21 +24,28 @@ const TABS = [
   { id: "prompt", label: "Prompt", icon: Settings2 },
 ];
 
+const PAGE_SIZE = 20;
+
 export default function AdminDashboard({ token }) {
   const [tab, setTab] = useState("overview");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [documents, setDocuments] = useState([]);
   const [retrievalLogs, setRetrievalLogs] = useState([]);
+  const [retrievalPage, setRetrievalPage] = useState(1);
+  const [retrievalTotal, setRetrievalTotal] = useState(0);
   const [selectedLog, setSelectedLog] = useState(null);
   const [stats, setStats] = useState(null);
   const [tokens, setTokens] = useState(null);
   const [tokenLogs, setTokenLogs] = useState([]);
+  const [tokenPage, setTokenPage] = useState(1);
+  const [tokenTotal, setTokenTotal] = useState(0);
   const [conversations, setConversations] = useState([]);
   const [conversationDetail, setConversationDetail] = useState(null);
   const [prompt, setPrompt] = useState(null);
   const [promptDraft, setPromptDraft] = useState("");
   const [notice, setNotice] = useState("");
+  const [loadingMore, setLoadingMore] = useState("");
 
   useEffect(() => {
     refreshAll();
@@ -50,18 +57,22 @@ export default function AdminDashboard({ token }) {
     try {
       const [docData, logData, statData, tokenData, tokenLogData, convData, promptData] = await Promise.all([
         apiRequest("/admin/documents", { token }),
-        apiRequest("/admin/retrieval-logs?page=1&page_size=20", { token }),
+        apiRequest(`/admin/retrieval-logs?page=1&page_size=${PAGE_SIZE}`, { token }),
         apiRequest("/admin/retrieval-stats?days=7", { token }),
         apiRequest("/admin/tokens", { token }),
-        apiRequest("/admin/token-usage-logs?page=1&page_size=20", { token }),
+        apiRequest(`/admin/token-usage-logs?page=1&page_size=${PAGE_SIZE}`, { token }),
         apiRequest("/admin/conversations?limit=20", { token }),
         apiRequest("/admin/system-prompt", { token }),
       ]);
       setDocuments(docData);
       setRetrievalLogs(logData.logs || []);
+      setRetrievalPage(logData.page || 1);
+      setRetrievalTotal(logData.total || 0);
       setStats(statData);
       setTokens(tokenData);
       setTokenLogs(tokenLogData.logs || []);
+      setTokenPage(tokenLogData.page || 1);
+      setTokenTotal(tokenLogData.total || 0);
       setConversations(convData.conversations || []);
       setPrompt(promptData);
       setPromptDraft(promptData.prompt_text || "");
@@ -69,6 +80,38 @@ export default function AdminDashboard({ token }) {
       setError(exc.message);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadMoreRetrievalLogs() {
+    setLoadingMore("retrieval");
+    setError("");
+    try {
+      const nextPage = retrievalPage + 1;
+      const result = await apiRequest(`/admin/retrieval-logs?page=${nextPage}&page_size=${PAGE_SIZE}`, { token });
+      setRetrievalLogs((items) => [...items, ...(result.logs || [])]);
+      setRetrievalPage(result.page || nextPage);
+      setRetrievalTotal(result.total || 0);
+    } catch (exc) {
+      setError(exc.message);
+    } finally {
+      setLoadingMore("");
+    }
+  }
+
+  async function loadMoreTokenLogs() {
+    setLoadingMore("tokens");
+    setError("");
+    try {
+      const nextPage = tokenPage + 1;
+      const result = await apiRequest(`/admin/token-usage-logs?page=${nextPage}&page_size=${PAGE_SIZE}`, { token });
+      setTokenLogs((items) => [...items, ...(result.logs || [])]);
+      setTokenPage(result.page || nextPage);
+      setTokenTotal(result.total || 0);
+    } catch (exc) {
+      setError(exc.message);
+    } finally {
+      setLoadingMore("");
     }
   }
 
@@ -146,7 +189,7 @@ export default function AdminDashboard({ token }) {
       {notice && <div className="inline-success">{notice}</div>}
 
       {tab === "overview" && (
-        <div className="dashboard-grid">
+        <div className="dashboard-grid admin-scroll-region">
           <Metric title="总查询" value={stats?.total_queries ?? 0} />
           <Metric title="零召回率" value={`${Math.round((stats?.zero_hit_rate || 0) * 100)}%`} />
           <Metric title="平均 Top1" value={formatScore(stats?.avg_top1_score)} />
@@ -177,7 +220,7 @@ export default function AdminDashboard({ token }) {
       )}
 
       {tab === "documents" && (
-        <section className="panel">
+        <section className="panel admin-scroll-panel">
           <div className="panel-heading">
             <div>
               <h3>知识文档</h3>
@@ -219,12 +262,18 @@ export default function AdminDashboard({ token }) {
       )}
 
       {tab === "retrieval" && (
-        <div className="split-grid">
-          <section className="panel">
+        <div className="split-grid admin-scroll-region">
+          <section className="panel admin-scroll-panel">
             <h3>召回日志</h3>
             <RetrievalLogTable logs={retrievalLogs} onSelect={setSelectedLog} />
+            <TableFooter
+              count={retrievalLogs.length}
+              total={retrievalTotal}
+              loading={loadingMore === "retrieval"}
+              onLoadMore={loadMoreRetrievalLogs}
+            />
           </section>
-          <section className="panel detail-panel">
+          <section className="panel detail-panel admin-scroll-panel">
             <h3>召回片段</h3>
             {selectedLog ? (
               <div className="chunk-stack">
@@ -267,7 +316,7 @@ export default function AdminDashboard({ token }) {
       )}
 
       {tab === "tokens" && (
-        <section className="panel">
+        <section className="panel admin-scroll-panel">
           <h3>模型调用明细</h3>
           <div className="table-wrap">
             <table>
@@ -297,6 +346,12 @@ export default function AdminDashboard({ token }) {
               </tbody>
             </table>
           </div>
+          <TableFooter
+            count={tokenLogs.length}
+            total={tokenTotal}
+            loading={loadingMore === "tokens"}
+            onLoadMore={loadMoreTokenLogs}
+          />
         </section>
       )}
 
@@ -343,7 +398,13 @@ export default function AdminDashboard({ token }) {
               <span>保存</span>
             </button>
           </div>
-          <textarea value={promptDraft} onChange={(event) => setPromptDraft(event.target.value)} rows={22} />
+          <div className="prompt-editor">
+            <textarea
+              value={promptDraft}
+              onChange={(event) => setPromptDraft(event.target.value)}
+              aria-label="System Prompt"
+            />
+          </div>
         </section>
       )}
     </div>
@@ -356,6 +417,21 @@ function Metric({ title, value }) {
       <span>{title}</span>
       <strong>{value}</strong>
     </section>
+  );
+}
+
+function TableFooter({ count, total, loading, onLoadMore }) {
+  const hasMore = count < total;
+  return (
+    <div className="table-footer">
+      <span>已显示 {count} / {total}</span>
+      {hasMore && (
+        <button className="icon-text ghost" onClick={onLoadMore} disabled={loading}>
+          <RefreshCw size={16} />
+          <span>{loading ? "加载中" : "加载更多"}</span>
+        </button>
+      )}
+    </div>
   );
 }
 
