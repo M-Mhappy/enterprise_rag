@@ -234,3 +234,40 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread
   ON notifications(user_id, is_read, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS expense_reports (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category TEXT NOT NULL CHECK (category IN ('差旅','办公','招待','其他')),
+  amount NUMERIC(12,2) NOT NULL CHECK (amount >= 0),
+  occurred_date DATE NOT NULL,
+  invoice_no TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL CHECK (length(reason) <= 200),
+  requester_name TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','withdrawn')),
+  reviewer_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  review_comment TEXT,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS expense_attachments (
+  id BIGSERIAL PRIMARY KEY,
+  expense_id BIGINT NOT NULL REFERENCES expense_reports(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  file_path TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_expense_reports_user_created ON expense_reports(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_expense_reports_status ON expense_reports(status, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_expense_attachments_expense ON expense_attachments(expense_id);
+
+DROP TRIGGER IF EXISTS trg_expense_reports_updated_at ON expense_reports;
+CREATE TRIGGER trg_expense_reports_updated_at
+BEFORE UPDATE ON expense_reports
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
