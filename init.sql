@@ -163,3 +163,35 @@ CREATE INDEX IF NOT EXISTS idx_retrieval_logs_chunks_gin ON retrieval_logs USING
 CREATE INDEX IF NOT EXISTS idx_token_usage_logs_user_created ON token_usage_logs(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_token_usage_logs_message ON token_usage_logs(message_id);
 CREATE INDEX IF NOT EXISTS idx_token_usage_daily_date ON token_usage_daily(usage_date DESC);
+
+CREATE TABLE IF NOT EXISTS meeting_rooms (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  capacity INTEGER NOT NULL CHECK (capacity > 0),
+  location TEXT NOT NULL DEFAULT '',
+  equipment TEXT NOT NULL DEFAULT '',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS meeting_room_bookings (
+  id BIGSERIAL PRIMARY KEY,
+  room_id BIGINT NOT NULL REFERENCES meeting_rooms(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  booking_date DATE NOT NULL,
+  start_hour INTEGER NOT NULL CHECK (start_hour BETWEEN 9 AND 16),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','cancelled')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_booking_slot
+  ON meeting_room_bookings(room_id, booking_date, start_hour) WHERE status='active';
+
+CREATE INDEX IF NOT EXISTS idx_meeting_room_bookings_user ON meeting_room_bookings(user_id);
+CREATE INDEX IF NOT EXISTS idx_meeting_room_bookings_date ON meeting_room_bookings(booking_date);
+
+DROP TRIGGER IF EXISTS trg_meeting_rooms_updated_at ON meeting_rooms;
+CREATE TRIGGER trg_meeting_rooms_updated_at
+BEFORE UPDATE ON meeting_rooms
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();

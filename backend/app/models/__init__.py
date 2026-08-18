@@ -1,5 +1,6 @@
 from app.models.conversation import Conversation
 from app.models.document import Document
+from app.models.meeting_room import MeetingRoom, MeetingRoomBooking
 from app.models.message import Message, MessageRole
 from app.models.retrieval_log import RetrievalLog
 from app.models.system_prompt import SystemPromptConfig
@@ -9,6 +10,8 @@ from app.models.user import User, UserRole
 __all__ = [
     "Conversation",
     "Document",
+    "MeetingRoom",
+    "MeetingRoomBooking",
     "Message",
     "MessageRole",
     "RetrievalLog",
