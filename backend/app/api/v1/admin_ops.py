@@ -1,8 +1,11 @@
 from fastapi import APIRouter, HTTPException, status
 
 from app.api.deps import AdminUserDep, SessionDep
+from app.repositories import leave_requests as leave_repo
 from app.repositories import meeting_rooms as repo
+from app.schemas.leave_request import LeaveRead, ReviewAction
 from app.schemas.meeting_room import MeetingRoomCreate, MeetingRoomRead, MeetingRoomUpdate
+from app.services.leave_requests import InvalidTransition, review as review_leave
 
 router = APIRouter(prefix="/admin", tags=["admin-ops"])
 
@@ -47,3 +50,34 @@ async def admin_unlock_booking(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="预约不存在或已取消")
     await session.commit()
     return {"status": "unlocked"}
+
+
+@router.get("/leave-requests/pending", response_model=list[LeaveRead])
+async def admin_pending_leaves(session: SessionDep, _: AdminUserDep) -> list[LeaveRead]:
+    """管理员待审请假列表。"""
+    rows = await leave_repo.list_pending(session)
+    return [LeaveRead.model_validate(row) for row in rows]
+
+
+@router.post("/leave-requests/{leave_id}/review", response_model=LeaveRead)
+async def admin_review_leave(
+    leave_id: int,
+    payload: ReviewAction,
+    session: SessionDep,
+    admin: AdminUserDep,
+) -> LeaveRead:
+    """管理员审核请假：批准/驳回，结果站内通知员工。"""
+    try:
+        leave = await review_leave(
+            session,
+            leave_id=leave_id,
+            reviewer_id=admin.id,
+            approved=payload.approved,
+            comment=payload.comment,
+        )
+    except InvalidTransition as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    await session.commit()
+    return LeaveRead.model_validate(leave)
