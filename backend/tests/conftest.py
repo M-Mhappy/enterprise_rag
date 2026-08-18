@@ -19,6 +19,17 @@ from tests.fixtures.db import apply_schema
 TEST_DB_URL = settings.database_url
 
 
+class NoCommitSession(AsyncSession):
+    """测试用 Session：把 commit 降级为 flush。
+
+    业务端点会调用 session.commit()；测试隔离依赖"不提交、连接关闭时
+    自动回滚"，故拦截 commit，数据只留在当前事务内，绝不落库。
+    """
+
+    async def commit(self) -> None:
+        await self.flush()
+
+
 @pytest.fixture(scope="session")
 def event_loop_policy():
     """Windows 上强制 SelectorEventLoop（asyncpg 在 ProactorEventLoop 下
@@ -42,7 +53,7 @@ async def db_session(db_schema) -> AsyncSession:
     greenlet 上下文执行，避免 asyncpg 协议状态机错乱。
     """
     engine = create_async_engine(TEST_DB_URL, echo=False, pool_pre_ping=True)
-    session = AsyncSession(bind=engine, expire_on_commit=False, autoflush=False)
+    session = NoCommitSession(bind=engine, expire_on_commit=False, autoflush=False)
 
     async def _get_test_session() -> AsyncSession:
         yield session
