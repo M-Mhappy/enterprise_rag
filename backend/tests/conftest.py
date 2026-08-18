@@ -1,10 +1,11 @@
 import asyncio
+import sys
 from collections.abc import AsyncGenerator
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.api.deps import get_current_user, get_session, require_admin
 from app.core.config import settings
@@ -12,34 +13,47 @@ from app.main import app
 from app.models.user import User, UserRole
 from tests.fixtures.db import apply_schema
 
-# 测试直接运行在 Docker 里的现有 Postgres；隔离靠"每测试一个事务、结束回滚"
+# 测试直接运行在 Docker 里的现有 Postgres；隔离靠"每测试独立 engine/session，
+# 未提交事务随连接关闭自动回滚"。所有 fixture 与测试统一 function 级
+# event loop，避免 asyncpg 连接跨 loop 复用。
 TEST_DB_URL = settings.database_url
 
 
-@pytest_asyncio.fixture(scope="session")
-async def test_engine():
-    await apply_schema()
-    engine = create_async_engine(TEST_DB_URL, echo=False, pool_pre_ping=True)
-    yield engine
-    await engine.dispose()
+@pytest.fixture(scope="session")
+def event_loop_policy():
+    """Windows 上强制 SelectorEventLoop（asyncpg 在 ProactorEventLoop 下
+    可能出现 'unknown protocol state' 类协议错乱）。"""
+    if sys.platform == "win32":
+        return asyncio.WindowsSelectorEventLoopPolicy()
+    return asyncio.DefaultEventLoopPolicy()
 
 
 @pytest_asyncio.fixture
-async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
-    connection = await test_engine.connect()
-    transaction = await connection.begin()
-    session_maker = async_sessionmaker(bind=connection, expire_on_commit=False, autoflush=False)
-    session = session_maker()
+async def db_schema():
+    """函数级：幂等建表（独立 asyncpg 连接，用完即关，不跨 loop）。"""
+    await apply_schema()
+
+
+@pytest_asyncio.fixture
+async def db_session(db_schema) -> AsyncSession:
+    """每测试独立 engine + session；未提交事务随 close/dispose 自动回滚。
+
+    seed_employee 等 fixture 只 add 不 flush，DB 操作统一在 test body 的
+    greenlet 上下文执行，避免 asyncpg 协议状态机错乱。
+    """
+    engine = create_async_engine(TEST_DB_URL, echo=False, pool_pre_ping=True)
+    session = AsyncSession(bind=engine, expire_on_commit=False, autoflush=False)
 
     async def _get_test_session() -> AsyncSession:
         yield session
 
     app.dependency_overrides[get_session] = _get_test_session
-    yield session
-    await session.close()
-    app.dependency_overrides.clear()
-    await transaction.rollback()
-    await connection.close()
+    try:
+        yield session
+    finally:
+        app.dependency_overrides.clear()
+        await session.close()
+        await engine.dispose()
 
 
 @pytest_asyncio.fixture
@@ -84,15 +98,13 @@ async def admin_client(db_session):
 
 @pytest_asyncio.fixture
 async def seed_employee(db_session: AsyncSession):
-    """在当前事务里插入真实用户行（用于外键约束）。"""
-    await db_session.execute(text(
-        "INSERT INTO users (id, email, password_hash, role, full_name) "
-        "VALUES (1001, 'zhangsan@company.com', 'x', 'employee', '张三') "
-        "ON CONFLICT (id) DO NOTHING"
+    """在当前事务里加入测试员工行（外键约束用）。
+
+    只 add 不 flush：DB 操作统一在 test body 上下文执行，避免 asyncpg
+    协议错乱。固定 id=1001 + 独立邮箱，避免撞 seed.sql 唯一约束。
+    """
+    db_session.add(User(
+        id=1001, email="test_employee@company.com", password_hash="x",
+        role=UserRole.EMPLOYEE, full_name="张三",
     ))
-    await db_session.execute(text(
-        "INSERT INTO users (id, email, password_hash, role, full_name) "
-        "VALUES (1, 'admin@company.com', 'x', 'admin', '系统管理员') "
-        "ON CONFLICT (id) DO NOTHING"
-    ))
-    await db_session.flush()
+    # 不 flush——由 test body 的第一次 flush 连带持久化
