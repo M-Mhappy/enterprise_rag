@@ -1,5 +1,6 @@
 from app.models.conversation import Conversation
 from app.models.document import Document
+from app.models.leave_request import LeaveRequest
 from app.models.meeting_room import MeetingRoom, MeetingRoomBooking
 from app.models.message import Message, MessageRole
 from app.models.retrieval_log import RetrievalLog
@@ -10,6 +11,7 @@ from app.models.user import User, UserRole
 __all__ = [
     "Conversation",
     "Document",
+    "LeaveRequest",
     "MeetingRoom",
     "MeetingRoomBooking",
     "Message",

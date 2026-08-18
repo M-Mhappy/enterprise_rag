@@ -111,11 +111,12 @@ async def admin_client(db_session):
 async def seed_employee(db_session: AsyncSession):
     """在当前事务里加入测试员工行（外键约束用）。
 
-    只 add 不 flush：DB 操作统一在 test body 上下文执行，避免 asyncpg
-    协议错乱。固定 id=1001 + 独立邮箱，避免撞 seed.sql 唯一约束。
+    add 后立即 flush：users(1001) 先落库（事务内），避免后续 INSERT
+    依赖 users 的行时因 UOW 排序不确定触发外键失败（裸 FK 列无 relationship
+    时不参与 UOW 依赖排序）。固定 id=1001 + 独立邮箱避免撞 seed.sql 唯一约束。
     """
     db_session.add(User(
         id=1001, email="test_employee@company.com", password_hash="x",
         role=UserRole.EMPLOYEE, full_name="张三",
     ))
-    # 不 flush——由 test body 的第一次 flush 连带持久化
+    await db_session.flush()

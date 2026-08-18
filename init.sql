@@ -195,3 +195,28 @@ DROP TRIGGER IF EXISTS trg_meeting_rooms_updated_at ON meeting_rooms;
 CREATE TRIGGER trg_meeting_rooms_updated_at
 BEFORE UPDATE ON meeting_rooms
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE IF NOT EXISTS leave_requests (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  leave_type TEXT NOT NULL CHECK (leave_type IN ('事假','病假','年假')),
+  reason TEXT NOT NULL CHECK (length(reason) <= 200),
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL CHECK (end_date >= start_date),
+  requester_name TEXT NOT NULL,
+  supervisor TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','withdrawn')),
+  reviewer_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  review_comment TEXT,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_leave_requests_user_created ON leave_requests(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_leave_requests_status ON leave_requests(status, created_at ASC);
+
+DROP TRIGGER IF EXISTS trg_leave_requests_updated_at ON leave_requests;
+CREATE TRIGGER trg_leave_requests_updated_at
+BEFORE UPDATE ON leave_requests
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
