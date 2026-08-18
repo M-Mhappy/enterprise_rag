@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bot,
+  ClipboardCheck,
   FileStack,
   History,
   MessageSquareText,
@@ -11,12 +12,15 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import ApprovalCenter from "../components/ApprovalCenter.jsx";
 import DocumentUploader from "../components/DocumentUploader.jsx";
+import MeetingRoomAdmin from "../components/MeetingRoomAdmin.jsx";
 import RetrievalLogTable from "../components/RetrievalLogTable.jsx";
 import { apiRequest } from "../lib/api.js";
 
 const TABS = [
   { id: "overview", label: "统计", icon: BarChart3 },
+  { id: "approval", label: "审批", icon: ClipboardCheck },
   { id: "documents", label: "文档", icon: FileStack },
   { id: "retrieval", label: "召回", icon: Search },
   { id: "tokens", label: "Token", icon: Bot },
@@ -187,6 +191,9 @@ export default function AdminDashboard({ token }) {
 
       {error && <div className="inline-error">{error}</div>}
       {notice && <div className="inline-success">{notice}</div>}
+
+      {tab === "approval" && <ApprovalCenter token={token} />}
+      {tab === "approval" && <MeetingRoomAdmin token={token} />}
 
       {tab === "overview" && (
         <div className="dashboard-grid admin-scroll-region">

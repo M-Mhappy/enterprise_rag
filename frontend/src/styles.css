@@ -1110,3 +1110,40 @@ tbody tr:hover {
 .notif-item.read {
   opacity: 0.6;
 }
+
+/* ===== 审批中心 / 会议室管理 ===== */
+.ops-item-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ok {
+  background: #e1f5ee;
+  color: #0f6e56;
+  border: 1px solid #9fe1cb;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ok:hover {
+  background: #9fe1cb;
+}
+.admin-booking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.admin-booking-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--color-background-tertiary, #f1efe8);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+}

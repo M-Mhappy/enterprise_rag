@@ -26,6 +26,13 @@ async def admin_create_room(
     return MeetingRoomRead.model_validate(room)
 
 
+@router.get("/meeting-rooms", response_model=list[MeetingRoomRead])
+async def admin_list_rooms(session: SessionDep, _: AdminUserDep) -> list[MeetingRoomRead]:
+    """管理员会议室列表（含停用）。"""
+    rooms = await repo.list_rooms(session, active_only=False)
+    return [MeetingRoomRead.model_validate(room) for room in rooms]
+
+
 @router.put("/meeting-rooms/{room_id}", response_model=MeetingRoomRead)
 async def admin_update_room(
     room_id: int,

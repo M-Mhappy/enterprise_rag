@@ -128,6 +128,10 @@ export function adminCreateRoom(token, body) {
   return apiRequest("/admin/meeting-rooms", { token, method: "POST", body });
 }
 
+export function adminListRooms(token) {
+  return apiRequest("/admin/meeting-rooms", { token });
+}
+
 export function adminUpdateRoom(token, roomId, body) {
   return apiRequest(`/admin/meeting-rooms/${roomId}`, { token, method: "PUT", body });
 }

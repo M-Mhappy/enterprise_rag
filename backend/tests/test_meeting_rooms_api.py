@@ -73,6 +73,18 @@ async def test_admin_crud_room(client, db_session, admin_client, seed_employee):
     assert upd.json()["name"] == "B室"
 
 
+async def test_admin_list_rooms_includes_inactive(client, db_session, admin_client, seed_employee):
+    """管理员列表含停用会议室。"""
+    r = await client.post("/api/v1/admin/meeting-rooms", json={
+        "name": "D室", "capacity": 4, "location": "", "equipment": "",
+    })
+    rid = r.json()["id"]
+    await client.put(f"/api/v1/admin/meeting-rooms/{rid}", json={"is_active": False})
+    lst = await client.get("/api/v1/admin/meeting-rooms")
+    assert lst.status_code == 200
+    assert any(x["id"] == rid and not x["is_active"] for x in lst.json())
+
+
 async def test_admin_unlock(client, db_session, admin_client, seed_employee):
     """管理员解锁任意预约（预约由服务层直建，避免身份覆盖冲突）。"""
     room = await _seed_room(db_session)
