@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 EXPENSE_CATEGORIES = {"差旅", "办公", "招待", "其他"}
 
@@ -49,6 +49,11 @@ class ExpenseRead(BaseModel):
     reviewed_at: datetime | None
     created_at: datetime
     attachments: list[AttachmentRead] = []
+
+    @field_serializer("amount")
+    def _serialize_amount(self, value: Decimal) -> str:
+        """统一两位小数输出（金融惯例），如 520.00。"""
+        return f"{value:.2f}"
 
 
 class ExpenseReviewAction(BaseModel):

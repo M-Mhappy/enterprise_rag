@@ -1,10 +1,14 @@
 from fastapi import APIRouter, HTTPException, status
 
 from app.api.deps import AdminUserDep, SessionDep
+from app.repositories import expense_reports as expense_repo
 from app.repositories import leave_requests as leave_repo
 from app.repositories import meeting_rooms as repo
+from app.schemas.expense_report import ExpenseRead, ExpenseReviewAction
 from app.schemas.leave_request import LeaveRead, ReviewAction
 from app.schemas.meeting_room import MeetingRoomCreate, MeetingRoomRead, MeetingRoomUpdate
+from app.services.expense_reports import InvalidTransition as ExpenseInvalidTransition
+from app.services.expense_reports import review as review_expense
 from app.services.leave_requests import InvalidTransition, review as review_leave
 
 router = APIRouter(prefix="/admin", tags=["admin-ops"])
@@ -81,3 +85,34 @@ async def admin_review_leave(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     await session.commit()
     return LeaveRead.model_validate(leave)
+
+
+@router.get("/expense-reports/pending", response_model=list[ExpenseRead])
+async def admin_pending_expenses(session: SessionDep, _: AdminUserDep) -> list[ExpenseRead]:
+    """管理员待审报销列表。"""
+    rows = await expense_repo.list_pending(session)
+    return [ExpenseRead.model_validate(row) for row in rows]
+
+
+@router.post("/expense-reports/{expense_id}/review", response_model=ExpenseRead)
+async def admin_review_expense(
+    expense_id: int,
+    payload: ExpenseReviewAction,
+    session: SessionDep,
+    admin: AdminUserDep,
+) -> ExpenseRead:
+    """管理员审核报销：批准/驳回，结果站内通知员工。"""
+    try:
+        expense = await review_expense(
+            session,
+            expense_id=expense_id,
+            reviewer_id=admin.id,
+            approved=payload.approved,
+            comment=payload.comment,
+        )
+    except ExpenseInvalidTransition as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    await session.commit()
+    return ExpenseRead.model_validate(expense)
