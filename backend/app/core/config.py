@@ -63,6 +63,12 @@ class Settings(BaseSettings):
 
     upload_dir: Path = Path("./uploads")
 
+    # 报销发票附件
+    expense_attachment_max_size_mb: int = 10
+    expense_attachment_max_count: int = 5
+    expense_attachment_allowed_ext: str = ".jpg,.jpeg,.png,.pdf"
+    expense_upload_dir: Path = Path("./uploads/expense_attachments")
+
     @property
     def milvus_uri(self) -> str:
         return self.milvus_lite_uri
