@@ -1,13 +1,31 @@
-import { LogOut, MessageSquare, ShieldCheck } from "lucide-react";
+import {
+  CalendarDays,
+  FileText,
+  LogOut,
+  MessageSquare,
+  ReceiptText,
+  ShieldCheck,
+  DoorOpen,
+} from "lucide-react";
 import { useState } from "react";
 import Login from "./pages/Login.jsx";
 import EmployeeChat from "./pages/EmployeeChat.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
+import MeetingRooms from "./pages/MeetingRooms.jsx";
+import MyLeaves from "./pages/MyLeaves.jsx";
+import MyExpenses from "./pages/MyExpenses.jsx";
 import { useAuth } from "./hooks/useAuth.js";
+
+const NAV_ITEMS = [
+  { id: "chat", label: "政策咨询", icon: MessageSquare },
+  { id: "meeting", label: "会议室", icon: DoorOpen },
+  { id: "leave", label: "请假", icon: CalendarDays },
+  { id: "expense", label: "报销", icon: ReceiptText },
+];
 
 export default function App() {
   const auth = useAuth();
-  const [view, setView] = useState("primary");
+  const [view, setView] = useState("chat");
 
   if (auth.checking) {
     return <div className="app-loading">正在连接企业助手...</div>;
@@ -18,7 +36,22 @@ export default function App() {
   }
 
   const isAdmin = auth.role === "admin";
-  const activeView = isAdmin && view === "admin" ? "admin" : "chat";
+  const activeView = view === "admin" ? "admin" : view;
+
+  function renderView() {
+    switch (activeView) {
+      case "admin":
+        return <AdminDashboard token={auth.token} />;
+      case "meeting":
+        return <MeetingRooms token={auth.token} />;
+      case "leave":
+        return <MyLeaves token={auth.token} />;
+      case "expense":
+        return <MyExpenses token={auth.token} />;
+      default:
+        return <EmployeeChat token={auth.token} />;
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -32,10 +65,16 @@ export default function App() {
         </div>
 
         <nav className="side-nav" aria-label="主导航">
-          <button className={activeView === "chat" ? "active" : ""} onClick={() => setView("primary")}>
-            <MessageSquare size={18} />
-            <span>员工问答</span>
-          </button>
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              className={activeView === item.id ? "active" : ""}
+              onClick={() => setView(item.id)}
+            >
+              <item.icon size={18} />
+              <span>{item.label}</span>
+            </button>
+          ))}
           {isAdmin && (
             <button className={activeView === "admin" ? "active" : ""} onClick={() => setView("admin")}>
               <ShieldCheck size={18} />
@@ -56,9 +95,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="main-surface">
-        {activeView === "admin" ? <AdminDashboard token={auth.token} /> : <EmployeeChat token={auth.token} />}
-      </main>
+      <main className="main-surface">{renderView()}</main>
     </div>
   );
 }

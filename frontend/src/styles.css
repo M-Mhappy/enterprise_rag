@@ -876,3 +876,75 @@ tbody tr:hover {
     flex-direction: column;
   }
 }
+
+/* ===== 会议室预约页 ===== */
+.meeting-panel {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.meeting-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.meeting-capacity-input {
+  margin-left: 8px;
+  width: 72px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border-tertiary, #d3d1c7);
+  border-radius: 6px;
+}
+.meeting-room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.meeting-room-card {
+  border: 1px solid var(--color-border-tertiary, #d3d1c7);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--color-background-secondary, #f7f7f5);
+}
+.meeting-room-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.meeting-hour-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.meeting-hour {
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 12px;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.meeting-hour.free {
+  background: var(--color-background-info, #e6f1fb);
+  color: #185fa5;
+  border: 1px solid #b5d4f4;
+  cursor: pointer;
+}
+.meeting-hour.free:hover {
+  background: #b5d4f4;
+}
+.meeting-hour.taken {
+  background: var(--color-background-tertiary, #f1efe8);
+  border: 1px dashed var(--color-border-secondary, #b4b2a9);
+}
+.meeting-hour-label {
+  font-weight: 500;
+}
+.meeting-booker {
+  color: var(--color-text-secondary, #6b6b6b);
+}
