@@ -948,3 +948,165 @@ tbody tr:hover {
 .meeting-booker {
   color: var(--color-text-secondary, #6b6b6b);
 }
+
+/* ===== 请假/报销业务表单 ===== */
+.ops-panel {
+  max-width: 860px;
+  margin: 0 auto;
+}
+.ops-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--color-border-tertiary, #d3d1c7);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--color-background-secondary, #f7f7f5);
+  margin-bottom: 20px;
+}
+.ops-form-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.ops-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary, #6b6b6b);
+  flex: 1;
+  min-width: 160px;
+}
+.ops-form input,
+.ops-form select,
+.ops-form textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-tertiary, #d3d1c7);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--color-background-primary, #fff);
+}
+.ops-form-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.attachment-preview {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.attachment-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.attachment-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+
+/* ===== 业务列表 ===== */
+.ops-list h3 {
+  margin: 8px 0 12px;
+  font-weight: 500;
+}
+.ops-item {
+  border: 1px solid var(--color-border-tertiary, #d3d1c7);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ops-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ops-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.status-badge {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-pending {
+  background: #faeeda;
+  color: #854f0b;
+}
+.status-approved {
+  background: #e1f5ee;
+  color: #0f6e56;
+}
+.status-rejected {
+  background: #fcebeb;
+  color: #a32d2d;
+}
+.status-withdrawn {
+  background: #f1efe8;
+  color: #5f5e5a;
+}
+
+/* ===== 通知角标 ===== */
+.sidebar-notif {
+  padding: 0 16px 10px;
+}
+.notif-bell {
+  position: relative;
+  display: inline-block;
+}
+.notif-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  background: #e24b4a;
+  color: #fff;
+  font-size: 10px;
+  border-radius: 999px;
+  padding: 1px 6px;
+  line-height: 1.4;
+}
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 300px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: var(--color-background-primary, #fff);
+  border: 1px solid var(--color-border-tertiary, #d3d1c7);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  padding: 10px;
+  z-index: 30;
+}
+.notif-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.notif-item {
+  border-bottom: 1px solid var(--color-border-tertiary, #d3d1c7);
+  padding: 8px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.notif-item.read {
+  opacity: 0.6;
+}

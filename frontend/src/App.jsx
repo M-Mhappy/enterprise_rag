@@ -14,6 +14,7 @@ import AdminDashboard from "./pages/AdminDashboard.jsx";
 import MeetingRooms from "./pages/MeetingRooms.jsx";
 import MyLeaves from "./pages/MyLeaves.jsx";
 import MyExpenses from "./pages/MyExpenses.jsx";
+import NotificationBell from "./components/NotificationBell.jsx";
 import { useAuth } from "./hooks/useAuth.js";
 
 const NAV_ITEMS = [
@@ -62,6 +63,10 @@ export default function App() {
             <div className="brand-title">Enterprise Copilot</div>
             <div className="brand-subtitle">企业知识助手</div>
           </div>
+        </div>
+
+        <div className="sidebar-notif">
+          <NotificationBell token={auth.token} />
         </div>
 
         <nav className="side-nav" aria-label="主导航">
