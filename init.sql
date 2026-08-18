@@ -220,3 +220,17 @@ DROP TRIGGER IF EXISTS trg_leave_requests_updated_at ON leave_requests;
 CREATE TRIGGER trg_leave_requests_updated_at
 BEFORE UPDATE ON leave_requests
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  related_type TEXT NOT NULL CHECK (related_type IN ('leave','expense')),
+  related_id BIGINT NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_unread
+  ON notifications(user_id, is_read, created_at DESC);
